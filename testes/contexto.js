@@ -119,6 +119,7 @@ window.BioInsight = window.BioInsight || {};
     afirmar(por.vedacao.origem === "exemplo" && por.luz.origem === "informado" && por.explante.origem === "referência", JSON.stringify(por.explante));
     afirmar(por.explante.texto === "segmento nodal" && !por.explante.referencia.ilustrativo && por.explante.referencia.fontes.indexOf("F308") >= 0, "referência do explante (com ficha)");
     afirmar(por.subcultivo.origem === "referência" && por.subcultivo.referencia.ilustrativo, "subcultivo segue ilustrativo, sem fonte");
+    afirmar(por.vedacao.referencia.valor === "com filtro ou ventilado" && !por.vedacao.referencia.ilustrativo && por.vedacao.difere, "vedação: a referência é o frasco ventilado (com fonte) e o 'vedado' do exemplo difere dela");
     afirmar(B.contexto.faltando("micropropagacao", { vedacao: "vedado" }).map(function (x) { return x.id; }).indexOf("explante") >= 0, "explante fundamental faltando");
   });
 })();

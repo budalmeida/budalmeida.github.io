@@ -134,7 +134,7 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
       f("diasSubcultivo", "material", "Dias desde o último subcultivo", "numero", { unidade: "dias", referencia: { valor: 30, fontes: ["F308"] }, afeta: ["micro.taxa-multiplicacao"] }),
       f("enraizado", "material", "Brotos enraizados antes da aclimatização", "escolha", { opcoes: ["sim", "não"], referencia: { valor: "sim", fontes: ["F135"] }, afeta: ["planta.enraizamento", "planta.aclimatizacao"] }),
       f("frasco", "ferramentas", "Frasco de cultivo", "escolha", { opcoes: ["frasco de vidro", "pote plástico", "tubo de ensaio"], referencia: { valor: "frasco de vidro", fontes: ["F307"] }, afeta: ["planta.troca-gasosa"] }),
-      f("vedacao", "ferramentas", "Vedação do frasco", "escolha", { fundamental: true, opcoes: ["vedado", "com filtro ou ventilado"], referencia: ilustr("vedado"), afeta: ["planta.troca-gasosa", "planta.hiperidricidade"] }),
+      f("vedacao", "ferramentas", "Vedação do frasco", "escolha", { fundamental: true, opcoes: ["vedado", "com filtro ou ventilado"], referencia: { valor: "com filtro ou ventilado", fontes: ["F120", "F121", "F219", "F312"] }, afeta: ["planta.troca-gasosa", "planta.hiperidricidade"] }),
       f("esterilFerramentas", "ferramentas", "Esterilização das ferramentas entre frascos", "escolha", {
         opcoes: ["esterilizador de esferas de vidro", "flambagem após etanol", "só etanol 70%"], referencia: { valor: "esterilizador de esferas de vidro", fontes: ["F310"] }, afeta: ["planta.assepsia"],
         hipoteses: [{ quando: { se: [["ctx.esterilFerramentas", "=", "só etanol 70%"]] },
@@ -204,7 +204,7 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
 
   BioInsight.CONTEXTO_NAO_SEI = NAO_SEI;
   BioInsight.CONTEXTO_NAO_SE_APLICA = "não se aplica";
-  BioInsight.VERSAO_CONTEXTO = "2026-12-b";
+  BioInsight.VERSAO_CONTEXTO = "2026-12-c";
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = BioInsight.FATORES;
