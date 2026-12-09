@@ -482,6 +482,9 @@ BioInsight.estado = {
     $("aviso-limite").hidden = true;
     if (S.modo === "freemium" && S.usosFreemium >= BioInsight.LIMITE_FREEMIUM) { $("aviso-limite").hidden = false; return; }
     var id = S.procedimento, dados = S.dados[id], batelada = id === "batelada";
+    // quem abre #/dados direto (link, recarga) ainda não escolheu o procedimento: não há o que interpretar
+    if (!id) { avisar("Escolha um procedimento primeiro."); BioInsight.rotas.ir("procedimento"); return; }
+    if (!parametros && !dados) { avisar("Preencha os dados ou toque em \"Usar exemplo\" antes de interpretar."); return; }
     // ordem das decisões: a dos objetivos pendentes da finalidade, se a pessoa não escolheu outra
     var d = ordemDerivada();
     if (d && !S.objetivoManual) definirObjetivo(d);
@@ -990,7 +993,7 @@ BioInsight.estado = {
       leitor.readAsText(arq);
     });
     $("botao-interpretar").addEventListener("click", function () {
-      if (S.fonte === "texto") S.dados[S.procedimento] = E().deTexto(S.procedimento, $("campo-texto").value);
+      if (S.procedimento && S.fonte === "texto") S.dados[S.procedimento] = E().deTexto(S.procedimento, $("campo-texto").value);
       executar(null);
     });
     $("botao-parametros").addEventListener("click", function () {
