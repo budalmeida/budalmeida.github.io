@@ -26,7 +26,11 @@ window.BioInsight = window.BioInsight || {};
         if (!ref) erros.push(nome + ": sem referência");
         else if (!ref.ilustrativo) {
           if (!ref.fontes.length) erros.push(nome + ": referência com fonte mas sem ficha");
-          ref.fontes.forEach(function (id) { if (!ficha(id)) erros.push(nome + ": ficha " + id); });
+          ref.fontes.forEach(function (id) {
+            var fi = ficha(id);
+            if (!fi) erros.push(nome + ": ficha " + id);
+            else if (!fi.doi) erros.push(nome + ": ficha " + id + " sem DOI");
+          });
         }
         (fa.hipoteses || []).forEach(function (h, i) {
           if (!h.texto || !h.quando) erros.push(nome + ": hipótese " + (i + 1) + " incompleta");
@@ -113,7 +117,8 @@ window.BioInsight = window.BioInsight || {};
     var p = B.contexto.proveniencia("micropropagacao", { vedacao: "vedado", luz: "40" }, { vedacao: "exemplo" });
     var por = {}; p.forEach(function (x) { por[x.id] = x; });
     afirmar(por.vedacao.origem === "exemplo" && por.luz.origem === "informado" && por.explante.origem === "referência", JSON.stringify(por.explante));
-    afirmar(por.explante.texto === "segmento nodal" && por.explante.referencia.ilustrativo, "referência do explante");
+    afirmar(por.explante.texto === "segmento nodal" && !por.explante.referencia.ilustrativo && por.explante.referencia.fontes.indexOf("F308") >= 0, "referência do explante (com ficha)");
+    afirmar(por.subcultivo.origem === "referência" && por.subcultivo.referencia.ilustrativo, "subcultivo segue ilustrativo, sem fonte");
     afirmar(B.contexto.faltando("micropropagacao", { vedacao: "vedado" }).map(function (x) { return x.id; }).indexOf("explante") >= 0, "explante fundamental faltando");
   });
 })();

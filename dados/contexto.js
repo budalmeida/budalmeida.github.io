@@ -67,19 +67,19 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
     desinfestacao: [
       f("explante", "material", "Tipo de explante", "escolha", { fundamental: true,
         opcoes: ["segmento nodal", "ápice caulinar", "semente", "embrião zigótico", "folha", "gema de rizoma", "outro"],
-        referencia: ilustr("segmento nodal"), afeta: ["planta.explante", "planta.desinfestacao"],
+        referencia: { valor: "segmento nodal", fontes: ["F316"] }, afeta: ["planta.explante", "planta.desinfestacao"],
         ajuda: "Sementes, rizomas e tecidos jovens toleram o agente de forma diferente." }),
       f("tegumento", "material", "Estado do tegumento (sementes)", "escolha", {
         opcoes: ["intacto", "escarificado de propósito", "ferido na manipulação", "não se aplica"],
-        referencia: ilustr("intacto"), afeta: ["desinf.tegumento", "planta.oxidacao"],
+        referencia: { valor: "intacto", fontes: ["F299", "F300"] }, afeta: ["desinf.tegumento", "planta.oxidacao"],
         ajuda: "Tegumento aberto deixa o agente chegar ao embrião. Com fonte: entra na relação tegumento → dano ao tecido e na decisão de separar as sementes feridas." }),
       f("tecido", "material", "Idade do tecido", "escolha", {
-        opcoes: ["brotação nova", "tecido maduro", "tecido lenhoso"], referencia: ilustr("brotação nova"), afeta: ["planta.explante", "planta.planta-matriz"],
+        opcoes: ["brotação nova", "tecido maduro", "tecido lenhoso"], referencia: { valor: "brotação nova", fontes: ["F306", "F316"] }, afeta: ["planta.explante", "planta.planta-matriz"],
         hipoteses: [{ quando: { se: [["ctx.tecido", "=", "tecido lenhoso"]] },
           texto: "Tecido lenhoso carrega mais contaminante em fendas e oxida mais depois do corte.",
           testar: "Comparar explantes de brotação nova e de ramo lenhoso da mesma matriz." }] }),
       f("origemMatriz", "material", "Onde estava a planta-matriz", "escolha", {
-        opcoes: ["campo", "casa de vegetação", "in vitro"], referencia: ilustr("casa de vegetação"), afeta: ["planta.planta-matriz", "planta.endofitico"] }),
+        opcoes: ["campo", "casa de vegetação", "in vitro"], referencia: { valor: "casa de vegetação", fontes: ["F311", "F313"] }, afeta: ["planta.planta-matriz", "planta.endofitico"] }),
       f("pinca", "ferramentas", "Pinça usada para manipular", "escolha", {
         opcoes: ["ponta romba", "ponta fina", "ponta fina e afiada"], referencia: ilustr("ponta romba"), afeta: ["planta.explante"],
         ajuda: "Pinça afiada em semente ou embrião pode ferir o tegumento sem que se perceba.",
@@ -88,7 +88,7 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
           testar: "Registrar quantas sementes saem marcadas da pinça e comparar a germinação delas com a das intactas." }] }),
       f("esterilFerramentas", "ferramentas", "Esterilização das ferramentas entre explantes", "escolha", { fundamental: true,
         opcoes: ["esterilizador de esferas de vidro", "flambagem após etanol", "autoclave e troca de jogo", "só etanol 70%"],
-        referencia: ilustr("esterilizador de esferas de vidro"), afeta: ["planta.assepsia"],
+        referencia: { valor: "esterilizador de esferas de vidro", fontes: ["F310"] }, afeta: ["planta.assepsia"],
         hipoteses: [{ quando: { se: [["ctx.esterilFerramentas", "=", "só etanol 70%"]] },
           texto: "Só etanol 70% na pinça pode levar contaminante de um explante para o outro e somar perdas que não são do tratamento.",
           testar: "Repetir o melhor tratamento com ferramentas esterilizadas a calor entre explantes." }] }),
@@ -112,7 +112,7 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
           texto: "Menos de três enxágues deixa resíduo de cloro, que oxida e mata o explante.",
           testar: "Comparar a oxidação com dois e com três ou mais enxágues." }] }),
       f("epoca", "ambiente", "Época da coleta", "escolha", {
-        opcoes: ["período seco", "período chuvoso"], referencia: ilustr("período seco"), afeta: ["planta.planta-matriz"] }),
+        opcoes: ["período seco", "período chuvoso"], referencia: { valor: "período seco", fontes: ["F312"] }, afeta: ["planta.planta-matriz"] }),
       f("fluxo", "epi", "Capela de fluxo laminar ligada 15 min antes", "simnao", { fundamental: true,
         referencia: ilustr("sim"), afeta: ["planta.assepsia"] }),
       f("luvas", "epi", "Luvas", "escolha", {
@@ -126,47 +126,47 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
     /* ------------------------------------------------------------------ */
     micropropagacao: [
       f("explante", "material", "Tipo de explante", "escolha", { fundamental: true,
-        opcoes: ["segmento nodal", "ápice caulinar", "gema axilar", "base de broto", "outro"], referencia: ilustr("segmento nodal"), afeta: ["planta.explante"] }),
+        opcoes: ["segmento nodal", "ápice caulinar", "gema axilar", "base de broto", "outro"], referencia: { valor: "segmento nodal", fontes: ["F308"] }, afeta: ["planta.explante"] }),
       f("subcultivo", "material", "Subcultivo atual", "numero", { unidade: "nº", referencia: ilustr(3), afeta: ["planta.somaclonal", "micro.subcultivos"],
         hipoteses: [{ quando: { se: [["ctx.subcultivo", ">=", 8]] },
           texto: "Depois de muitos subcultivos, cresce o risco de variação somaclonal e de perda de vigor.",
           testar: "Conferir a fidelidade clonal de brotos deste subcultivo." }] }),
-      f("diasSubcultivo", "material", "Dias desde o último subcultivo", "numero", { unidade: "dias", referencia: ilustr(30), afeta: ["micro.taxa-multiplicacao"] }),
-      f("enraizado", "material", "Brotos enraizados antes da aclimatização", "escolha", { opcoes: ["sim", "não"], referencia: ilustr("sim"), afeta: ["planta.enraizamento", "planta.aclimatizacao"] }),
-      f("frasco", "ferramentas", "Frasco de cultivo", "escolha", { opcoes: ["frasco de vidro", "pote plástico", "tubo de ensaio"], referencia: ilustr("frasco de vidro"), afeta: ["planta.troca-gasosa"] }),
+      f("diasSubcultivo", "material", "Dias desde o último subcultivo", "numero", { unidade: "dias", referencia: { valor: 30, fontes: ["F308"] }, afeta: ["micro.taxa-multiplicacao"] }),
+      f("enraizado", "material", "Brotos enraizados antes da aclimatização", "escolha", { opcoes: ["sim", "não"], referencia: { valor: "sim", fontes: ["F135"] }, afeta: ["planta.enraizamento", "planta.aclimatizacao"] }),
+      f("frasco", "ferramentas", "Frasco de cultivo", "escolha", { opcoes: ["frasco de vidro", "pote plástico", "tubo de ensaio"], referencia: { valor: "frasco de vidro", fontes: ["F307"] }, afeta: ["planta.troca-gasosa"] }),
       f("vedacao", "ferramentas", "Vedação do frasco", "escolha", { fundamental: true, opcoes: ["vedado", "com filtro ou ventilado"], referencia: ilustr("vedado"), afeta: ["planta.troca-gasosa", "planta.hiperidricidade"] }),
       f("esterilFerramentas", "ferramentas", "Esterilização das ferramentas entre frascos", "escolha", {
-        opcoes: ["esterilizador de esferas de vidro", "flambagem após etanol", "só etanol 70%"], referencia: ilustr("esterilizador de esferas de vidro"), afeta: ["planta.assepsia"],
+        opcoes: ["esterilizador de esferas de vidro", "flambagem após etanol", "só etanol 70%"], referencia: { valor: "esterilizador de esferas de vidro", fontes: ["F310"] }, afeta: ["planta.assepsia"],
         hipoteses: [{ quando: { se: [["ctx.esterilFerramentas", "=", "só etanol 70%"]] },
           texto: "Só etanol 70% no bisturi pode espalhar contaminação de um frasco para os outros do lote.",
           testar: "Contaminação por frasco com esterilização a calor entre frascos." }] }),
-      f("tamanhoExplante", "preparo", "Tamanho do explante", "numero", { unidade: "mm", referencia: ilustr(10), afeta: ["planta.explante"] }),
+      f("tamanhoExplante", "preparo", "Tamanho do explante", "numero", { unidade: "mm", referencia: { valor: 10, fontes: ["F314", "F307"] }, afeta: ["planta.explante"] }),
       f("luz", "ambiente", "Intensidade de luz", "numero", { unidade: "µmol m⁻² s⁻¹", referencia: { faixa: "micro.luz" }, afeta: ["planta.luz"] }),
-      f("fotoperiodo", "ambiente", "Fotoperíodo", "numero", { unidade: "h de luz", referencia: ilustr(16), afeta: ["planta.luz"] }),
-      f("tipoLuz", "ambiente", "Tipo de lâmpada", "escolha", { opcoes: ["fluorescente branca", "LED branco", "LED vermelho e azul"], referencia: ilustr("fluorescente branca"), afeta: ["planta.luz"] }),
-      f("temperaturaSala", "ambiente", "Temperatura da sala de crescimento", "numero", { unidade: "°C", referencia: ilustr(25), afeta: ["micro.taxa-multiplicacao"] }),
+      f("fotoperiodo", "ambiente", "Fotoperíodo", "numero", { unidade: "h de luz", referencia: { valor: 16, fontes: ["F127", "F307", "F308"] }, afeta: ["planta.luz"] }),
+      f("tipoLuz", "ambiente", "Tipo de lâmpada", "escolha", { opcoes: ["fluorescente branca", "LED branco", "LED vermelho e azul"], referencia: { valor: "fluorescente branca", fontes: ["F307", "F309"] }, afeta: ["planta.luz"] }),
+      f("temperaturaSala", "ambiente", "Temperatura da sala de crescimento", "numero", { unidade: "°C", referencia: { valor: 25, fontes: ["F308"] }, afeta: ["micro.taxa-multiplicacao"] }),
       f("fluxo", "epi", "Capela de fluxo laminar ligada 15 min antes", "simnao", { referencia: ilustr("sim"), afeta: ["planta.assepsia"] }),
       f("luvas", "epi", "Luvas", "escolha", { opcoes: ["luvas borrifadas com etanol 70%", "luvas sem desinfecção", "sem luvas"], referencia: ilustr("luvas borrifadas com etanol 70%"), afeta: ["planta.assepsia"] })
     ],
 
     /* ------------------------------------------------------------------ */
     etanol: [
-      f("linhagem", "material", "Linhagem da levedura", "texto", { fundamental: true, referencia: ilustr("PE-2"), afeta: ["etanol.linhagem"], ajuda: "Ex.: PE-2, CAT-1, fermento de panificação." }),
+      f("linhagem", "material", "Linhagem da levedura", "texto", { fundamental: true, referencia: { valor: "PE-2", fontes: ["F189", "F238"] }, afeta: ["etanol.linhagem"], ajuda: "Ex.: PE-2, CAT-1, fermento de panificação." }),
       f("viabilidade", "material", "Viabilidade do fermento no início", "numero", { unidade: "%", referencia: ilustr(90), afeta: ["etanol.linhagem", "etanol.estresse"],
         hipoteses: [{ quando: { se: [["ctx.viabilidade", "<", 70]] },
           texto: "Fermento com viabilidade baixa demora a consumir o açúcar e deixa espaço para bactérias.",
           testar: "Repetir com fermento de viabilidade acima de 85% (azul de metileno)." }] }),
-      f("reciclo", "material", "Fermento reciclado de outra batelada", "simnao", { referencia: ilustr("sim"), afeta: ["etanol.tratamento-acido", "etanol.contaminacao"] }),
+      f("reciclo", "material", "Fermento reciclado de outra batelada", "simnao", { referencia: { valor: "sim", fontes: ["F238", "F189"] }, afeta: ["etanol.tratamento-acido", "etanol.contaminacao"] }),
       f("aeracao", "ferramentas", "Aeração", "escolha", { opcoes: ["sem aeração", "aerado"], referencia: ilustr("sem aeração") }),
-      f("recipiente", "ferramentas", "Recipiente", "escolha", { opcoes: ["frasco agitado", "dorna aberta", "biorreator"], referencia: ilustr("frasco agitado") }),
+      f("recipiente", "ferramentas", "Recipiente", "escolha", { opcoes: ["frasco agitado", "dorna aberta", "biorreator"], referencia: { valor: "frasco agitado", fontes: ["F315"] } }),
       f("etapas", "preparo", "Preparo do fermento e do mosto", "etapas", {
-        referencia: ilustr([{ tipo: "tratamento-acido", conc: 2.2, tempo: 1 }]), afeta: ["etanol.tratamento-acido"],
+        referencia: { valor: [{ tipo: "tratamento-acido", conc: 2.2, tempo: 1 }], fontes: ["F238", "F183"] }, afeta: ["etanol.tratamento-acido"],
         hipoteses: [{ quando: { se: [["ctx.reciclo", "=", "sim"]], nao: [["ctx.tratamentoAcido", "=", true]] },
           texto: "Fermento reciclado sem tratamento ácido leva as bactérias da batelada anterior.",
           testar: "Contagem de bactérias no fermento antes e depois do tratamento ácido." }] }),
       f("temperatura", "ambiente", "Temperatura da dorna", "numero", { fundamental: true, unidade: "°C", referencia: { faixa: "etanol.temperatura" }, afeta: ["amb.temperatura-levedura"], ajuda: "Média ou máxima durante a fermentação." }),
       f("bacterias", "ambiente", "Bactérias contaminantes", "numero", { unidade: "UFC/mL", referencia: { faixa: "etanol.bacterias" }, afeta: ["etanol.contaminacao"], ajuda: "Contagem no mosto ou no fermento, se houver." }),
-      f("phMosto", "ambiente", "pH do mosto no início", "numero", { unidade: "pH", referencia: ilustr(4.8), afeta: ["etanol.contaminacao"] }),
+      f("phMosto", "ambiente", "pH do mosto no início", "numero", { unidade: "pH", referencia: { valor: 4.8, fontes: ["F315"] }, afeta: ["etanol.contaminacao"] }),
       f("limpeza", "epi", "Limpeza da dorna entre bateladas", "escolha", { opcoes: ["vapor ou soda e enxágue", "só água", "nenhuma"], referencia: ilustr("vapor ou soda e enxágue"), afeta: ["etanol.contaminacao"],
         hipoteses: [{ quando: { se: [["ctx.limpeza", "in", ["só água", "nenhuma"]]] },
           texto: "Dorna sem sanitização mantém biofilme de bactérias láticas que voltam a cada batelada.",
@@ -176,15 +176,15 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
 
     /* ------------------------------------------------------------------ */
     cim: [
-      f("agente", "material", "Agente ou composto testado", "texto", { fundamental: true, referencia: ilustr("gentamicina"), afeta: ["cim.valor"], ajuda: "Ex.: ampicilina, gentamicina, extrato de própolis." }),
-      f("cepaReferencia", "material", "Cepa de referência no mesmo ensaio", "escolha", { opcoes: ["incluída (ATCC)", "não incluída"], referencia: ilustr("incluída (ATCC)"), afeta: ["cim.qualidade", "cim.validade"],
+      f("agente", "material", "Agente ou composto testado", "texto", { fundamental: true, referencia: { valor: "gentamicina", fontes: ["F305"] }, afeta: ["cim.valor"], ajuda: "Ex.: ampicilina, gentamicina, extrato de própolis." }),
+      f("cepaReferencia", "material", "Cepa de referência no mesmo ensaio", "escolha", { opcoes: ["incluída (ATCC)", "não incluída"], referencia: { valor: "incluída (ATCC)", fontes: ["F99", "F274"] }, afeta: ["cim.qualidade", "cim.validade"],
         hipoteses: [{ quando: { se: [["ctx.cepaReferencia", "=", "não incluída"]] },
           texto: "Sem cepa de referência não dá para separar uma CIM alta do isolado de um erro do ensaio.",
           testar: "Repetir com a cepa de referência na mesma placa." }] }),
-      f("idadeCultura", "material", "Idade da cultura usada no inóculo", "numero", { unidade: "h", referencia: ilustr(20), afeta: ["cim.inoculo"] }),
+      f("idadeCultura", "material", "Idade da cultura usada no inóculo", "numero", { unidade: "h", referencia: { valor: 20, fontes: ["F317"] }, afeta: ["cim.inoculo"] }),
       f("inoculo", "preparo", "Inóculo no poço", "numero", { fundamental: true, unidade: "UFC/mL", referencia: { faixa: "cim.inoculo" }, afeta: ["cim.inoculo"], ajuda: "O padrão é cerca de 5 × 10⁵ UFC/mL." }),
-      f("mcfarland", "preparo", "Como o inóculo foi padronizado", "escolha", { opcoes: ["densitômetro", "comparação visual com 0,5 McFarland", "sem padronização"], referencia: ilustr("densitômetro"), afeta: ["cim.inoculo", "cim.reprodutibilidade"] }),
-      f("tempoInocular", "preparo", "Tempo entre padronizar e inocular", "numero", { unidade: "min", referencia: ilustr(15), afeta: ["cim.inoculo"],
+      f("mcfarland", "preparo", "Como o inóculo foi padronizado", "escolha", { opcoes: ["densitômetro", "comparação visual com 0,5 McFarland", "sem padronização"], referencia: { valor: "densitômetro", fontes: ["F317"] }, afeta: ["cim.inoculo", "cim.reprodutibilidade"] }),
+      f("tempoInocular", "preparo", "Tempo entre padronizar e inocular", "numero", { unidade: "min", referencia: { valor: 15, fontes: ["F317"] }, afeta: ["cim.inoculo"],
         hipoteses: [{ quando: { se: [["ctx.tempoInocular", ">", 30]] },
           texto: "Inóculo parado por muito tempo cresce, e o poço recebe mais células que o planejado.",
           testar: "Contar o inóculo em placa no momento de inocular." }] }),
@@ -194,17 +194,17 @@ BioInsight.AGITACAO_ETAPA = ["sem agitação", "manual", "agitador magnético", 
         hipoteses: [{ quando: { se: [["ctx.pipeta", "=", "sem calibração recente"]] },
           texto: "Erro de volume na diluição seriada desloca a CIM em um poço ou mais.",
           testar: "Conferir a calibração e repetir a diluição em triplicata." }] }),
-      f("leitura", "ferramentas", "Leitura do crescimento", "escolha", { opcoes: ["visual", "leitor de placas", "resazurina"], referencia: ilustr("visual"), afeta: ["cim.valor", "cim.resazurina"] }),
+      f("leitura", "ferramentas", "Leitura do crescimento", "escolha", { opcoes: ["visual", "leitor de placas", "resazurina"], referencia: { valor: "visual", fontes: ["F318"] }, afeta: ["cim.valor", "cim.resazurina"] }),
       f("tempo", "ambiente", "Tempo de incubação", "numero", { fundamental: true, unidade: "h", referencia: { faixa: "cim.tempo" }, afeta: ["cim.condicoes"] }),
       f("temperatura", "ambiente", "Temperatura de incubação", "numero", { fundamental: true, unidade: "°C", referencia: { faixa: "cim.temperatura" }, afeta: ["cim.condicoes"] }),
-      f("atmosfera", "ambiente", "Atmosfera de incubação", "escolha", { opcoes: ["ar ambiente", "5% CO₂"], referencia: ilustr("ar ambiente"), afeta: ["cim.condicoes"] }),
+      f("atmosfera", "ambiente", "Atmosfera de incubação", "escolha", { opcoes: ["ar ambiente", "5% CO₂"], referencia: { valor: "ar ambiente", fontes: ["F100"] }, afeta: ["cim.condicoes"] }),
       f("cabine", "epi", "Cabine de segurança biológica", "simnao", { referencia: ilustr("sim"), afeta: ["cim.qualidade"], ajuda: "Protege quem manipula e evita contaminar os poços de esterilidade." })
     ]
   };
 
   BioInsight.CONTEXTO_NAO_SEI = NAO_SEI;
   BioInsight.CONTEXTO_NAO_SE_APLICA = "não se aplica";
-  BioInsight.VERSAO_CONTEXTO = "2026-12-a";
+  BioInsight.VERSAO_CONTEXTO = "2026-12-b";
 })();
 
 if (typeof module !== "undefined" && module.exports) module.exports = BioInsight.FATORES;
