@@ -143,8 +143,12 @@ BioInsight.estado = {
       $("cartoes-especies").innerHTML = ""; return;
     }
     var lista = organismosDe(id, S.reino).concat(S.reino ? organismosDe(id, "").filter(function (o) { return o.reino !== S.reino; }) : []);
-    $("material-nota").textContent = lista.length ? "Espécies com dados no app para " + P()[id].nome + " (" + fichasDoProc(id) + " fichas do procedimento). Escolha uma ou informe outra abaixo."
-      : "Nenhum material do catálogo está ligado a " + P()[id].nome + ". Informe o material abaixo.";
+    // projeto aberto: o material dele já vem escolhido (não se pede de novo), ou diz por que não serve aqui
+    var pj = S.projetoAtivo, pm = pj && pj.material;
+    var notaProjeto = !pm ? "" : S.organismo === pm ? "Material do projeto \"" + pj.nome + "\" já escolhido. Pode trocar só para este ensaio. "
+      : compativel(pm, id) ? "" : "O material do projeto \"" + pj.nome + "\" (" + pm + ") não entra em " + P()[id].nome + ": escolha o deste ensaio. ";
+    $("material-nota").textContent = notaProjeto + (lista.length ? "Espécies com dados no app para " + P()[id].nome + " (" + fichasDoProc(id) + " fichas do procedimento). Escolha uma ou informe outra abaixo."
+      : "Nenhum material do catálogo está ligado a " + P()[id].nome + ". Informe o material abaixo.");
     // só o que distingue uma espécie da outra: fichas da espécie e, se variar, quantas finalidades
     var nfs = lista.map(function (o) { return FIN().disponiveis(o.nome, id).length; }), nfVaria = nfs.some(function (x) { return x !== nfs[0]; });
     $("cartoes-especies").innerHTML = lista.map(function (o, i) {
@@ -282,12 +286,21 @@ BioInsight.estado = {
     BioInsight.UI.modal.abrir({ titulo: pop.titulo, sub: "POP · " + esc(P()[proc] ? P()[proc].nome : proc), corpo: BioInsight.telasProcedimento.htmlPop(idOpcao), classe: "modal-pop cor-" + BioInsight.telasProcedimento.cor(proc) });
   };
   BioInsight.abrirPop = abrirPop;
+  /* Projeto aberto: o material dele vale no procedimento, se servir; sem procedimento, vale se for do
+     catálogo. forcar (ao abrir o projeto) troca o material escolhido antes; senão só preenche o vazio. */
+  var materialDoProjeto = function (forcar) {
+    var m = S.projetoAtivo && S.projetoAtivo.material;
+    if (!m || S.organismo === m || (S.organismo && !forcar)) return;
+    if (S.procedimento ? !compativel(m, S.procedimento) : !ORGS().some(function (o) { return o.nome === m; })) return;
+    definirOrganismo(m);
+  };
   var selecionarProcedimento = function (id) {
     if (S.procedimento !== id) {
       // trocar de procedimento: o material do anterior só fica se também servir a este
       if (S.organismo && organismosDe(id, "").length && !compativel(S.organismo, id)) definirOrganismo("");
       S.procedimento = id; S.fonte = "tabela";
     }
+    materialDoProjeto(false);
     if (!S.dados[id]) S.dados[id] = E().vazio(id);
     // meio padrão do procedimento, se ainda não houver (a pessoa edita na etapa Meio e substrato)
     if (!S.meio[id] && BioInsight.meios.basesDe(id).length) S.meio[id] = { base: BioInsight.meios.padrao(id) };
@@ -617,6 +630,8 @@ BioInsight.estado = {
       // projeto aberto: a finalidade e os objetivos dele passam a valer, e os registros dão a ordem das decisões
       aoProjeto: function (p, regs) {
         if (p) {
+          // o material e a finalidade escolhidos no projeto valem na análise: a etapa Material não os pede de novo
+          materialDoProjeto(true);
           definirFinalidade(p.finalidade, true);
           var f = FIN().obter(p.finalidade), ids = (p.objetivos || []).filter(function (id) { return f && f.objetivos.some(function (o) { return o.id === id; }); });
           S.objetivosAtivos = !f || !ids.length || ids.length === f.objetivos.length ? null : ids;
