@@ -1,8 +1,10 @@
-/* BioInsight — tratamentos da pesquisa de protocolo (desinfestação).
+/* BioInsight — protocolos prontos (dados/protocolos.js) e tratamentos da pesquisa de protocolo.
      espec(texto)   lê o nome de um tratamento: { etanol: {conc, min} | null, agente: {id, conc, min} | null,
                     tween, agitacao ("com" | "sem" | rpm | null), enxagues, material };
      nome(espec)    o inverso: escreve o nome que o analisador lê (o montador de tratamento usa);
-     linhas(...)    os tratamentos dos protocolos prontos escolhidos (dados/protocolos.js), sem repetir;
+     linhas(...)    o que os protocolos escolhidos geram, sem repetir: nomes de tratamento, concentrações
+                    da CIM (da mais alta para a mais baixa) ou bateladas do etanol;
+     paraTabela(...) o que vai para a 1ª coluna da tabela de Dados (no etanol, os tempos de coleta);
      fatores(T)     efeito de cada fator: os pares de tratamentos que só diferem nele, e os fatores
                     que mudaram sempre junto com outro (o efeito de cada um não se separa).
    Funções puras: não tocam no DOM. */
@@ -45,18 +47,34 @@ var BioInsight = window.BioInsight || {};
   };
 
   var de = function (proc) { return (BioInsight.PROTOCOLOS || {})[proc] || null; };
-  /* Tratamentos dos desenhos escolhidos, a partir do de partida (o texto da pessoa, se o app o lê). */
+  // número com vírgula e até 3 casas (0,125 µg/mL)
+  var fmt = function (x) { return String(Math.round(x * 1000) / 1000).replace(".", ","); };
+  // o de partida: o texto da pessoa, se o app o lê; senão, o do app.
+  // Cada procedimento pode ter o seu leitor (P.ler); o padrão é o da desinfestação.
+  var base = function (P, textoPartida) {
+    var ler = P.ler || function (t) { var e = espec(t); return e.agente ? e : null; };
+    return ler(textoPartida || P.partida.texto) || ler(P.partida.texto);
+  };
+  /* O que os desenhos escolhidos geram, a partir do de partida. */
   var linhas = function (proc, ids, textoPartida) {
     var P = de(proc); if (!P) return [];
-    // cada procedimento pode ter o seu leitor do de partida (P.ler); o padrão é o da desinfestação
-    var ler = P.ler || function (t) { var e = espec(t); return e.agente ? e : null; };
-    var base = ler(textoPartida || P.partida.texto) || ler(P.partida.texto);
-    var saida = [];
+    var b = base(P, textoPartida), saida = [], valores = [];
     P.desenhos.forEach(function (d) {
       if ((ids || []).indexOf(d.id) < 0) return;
-      d.gerar(base).forEach(function (e) { var n = typeof e === "string" ? e : nome(e); if (saida.indexOf(n) < 0) saida.push(n); });
+      d.gerar(b).forEach(function (e) {
+        if (typeof e === "number") { if (valores.indexOf(e) < 0) valores.push(e); return; }
+        var n = typeof e === "string" ? e : nome(e); if (saida.indexOf(n) < 0) saida.push(n);
+      });
     });
-    return saida;
+    // a série da CIM vai da concentração mais alta para a mais baixa, como na placa
+    return valores.sort(function (x, y) { return y - x; }).map(fmt).concat(saida);
+  };
+  /* A 1ª coluna da tabela de Dados: no etanol, os tempos do plano de coleta (cada batelada é uma
+     análise); nos outros, o que os desenhos geram. */
+  var paraTabela = function (proc, ids, textoPartida) {
+    var P = de(proc); if (!P) return [];
+    if (P.tipo === "bateladas") return (base(P, textoPartida) || { tempos: [] }).tempos.map(fmt);
+    return linhas(proc, ids, textoPartida);
   };
 
   var FATORES = [
@@ -107,5 +125,5 @@ var BioInsight = window.BioInsight || {};
     return { fatores: lista, confundidos: confundidos, semPar: semPar, comPar: lista.filter(function (x) { return x.pares.length; }).map(function (x) { return x.rotulo; }) };
   };
 
-  BioInsight.protocolos = { espec: espec, nome: nome, linhas: linhas, de: de, fatores: fatores, materialCurto: materialCurto, SIGLA: SIGLA };
+  BioInsight.protocolos = { espec: espec, nome: nome, linhas: linhas, paraTabela: paraTabela, de: de, fatores: fatores, materialCurto: materialCurto, SIGLA: SIGLA };
 })();

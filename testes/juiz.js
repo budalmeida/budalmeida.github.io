@@ -375,6 +375,34 @@ window.BioInsight = window.BioInsight || {};
     var r = proc.analisar("BAP 1 mg/L; 30; 40; 2\nTDZ 0,005 mg/L; 30; 90; 2\nMeta-topolina 2 µM; 30; 50; 2", {}, {});
     afirmar(r.metricas.doseEscolhida === undefined && r.metricas.doseNoExtremo === false, JSON.stringify(r.metricas));
   });
+  teste("Protocolo", "CIM e etanol: protocolos prontos dos POPs, com fichas; a série da CIM desce em dobro e os analisadores leem o que vai para a tabela", function () {
+    var Pr = B.protocolos, erros = [];
+    ["cim", "etanol"].forEach(function (proc) {
+      var P = B.PROTOCOLOS[proc];
+      if (!P.sempre) erros.push(proc + ": devia aparecer com qualquer finalidade");
+      P.partida.fontes.forEach(function (id) { if (!ficha(id)) erros.push(proc + " partida: " + id); });
+      P.desenhos.forEach(function (d) {
+        if (!B.POPS[d.pop]) erros.push(proc + "/" + d.id + ": POP " + d.pop);
+        d.fontes.forEach(function (id) { if (!ficha(id)) erros.push(proc + "/" + d.id + ": " + id); });
+        if (Pr.linhas(proc, [d.id]).length < 2) erros.push(proc + "/" + d.id + ": menos de 2 linhas");
+      });
+    });
+    afirmar(!erros.length, erros.join("; "));
+    // CIM: de 4× a mais alta até 1/512 dela, sem repetir, da maior para a menor
+    var c = Pr.paraTabela("cim", ["serie", "ampliar-acima", "ampliar-abaixo"]);
+    afirmar(c.join(" | ") === "256 | 128 | 64 | 32 | 16 | 8 | 4 | 2 | 1 | 0,5 | 0,25 | 0,125", c.join(" | "));
+    afirmar(Pr.paraTabela("cim", ["serie"], "128")[0] === "128" && Pr.paraTabela("cim", ["serie"], "128").length === 8, "o de partida da pessoa vale");
+    var txt = c.map(function (v, i) { return v + "; " + (i < 4 ? "-; -; -" : "+; +; +"); }).join("\n") + "\ncontrole de crescimento; +; +; +\ncontrole de esterilidade; -; -; -";
+    var r = B.PROCEDIMENTOS.cim.analisar(txt, {}, {});
+    afirmar(r.ok && r.metricas.mediana === 32, "CIM lida: " + (r.metricas && r.metricas.mediana));
+    // etanol: a tabela recebe os tempos do plano de coleta; os desenhos dizem que bateladas rodar
+    var t = Pr.paraTabela("etanol", ["temperatura"]);
+    afirmar(t[0] === "0" && t.length === 11, t.join(", "));
+    afirmar(Pr.linhas("etanol", ["temperatura"]).join(" | ") === "Batelada a 30 °C | Batelada a 33 °C | Batelada a 36 °C", Pr.linhas("etanol", ["temperatura"]).join(" | "));
+    var ac = [180, 170, 150, 120, 90, 60, 35, 25, 15, 8, 4], et = [0, 5, 15, 30, 45, 60, 72, 77, 82, 85, 87];
+    var e = B.PROCEDIMENTOS.etanol.analisar(t.map(function (x, i) { return x + "; " + ac[i] + "; " + et[i]; }).join("\n"), {}, {});
+    afirmar(e.ok && e.metricas.efic > 0.9 && e.metricas.efic < 1, "etanol lido: " + (e.metricas && e.metricas.efic));
+  });
   teste("Protocolo", "efeito de cada fator: só entre tratamentos que diferem nele; concentração e tempo juntos não se separam", function () {
     var T = exemplo("desinfestacao").resultado.dados.tratamentos, fx = B.protocolos.fatores(T);
     var por = {}; fx.fatores.forEach(function (x) { por[x.id] = x; });

@@ -40,7 +40,7 @@ BioInsight.estado = {
   // projeto aberto: material do projeto, outro só neste ensaio, ou comparação com outro material
   materialModo: "projeto", materialComparacao: "",
   // pesquisa de protocolo: "montar" (a pessoa monta) ou "protocolos" (parte dos protocolos do app)
-  caminhoProtocolo: "montar", protocolosEscolhidos: [], protocoloPartida: "",
+  caminhoProtocolo: "montar", protocolosEscolhidos: [], protocoloPartida: "", planoBateladas: null,
   exemplo: null, ultimaAnalise: null, fonte: "tabela",
   conceitos: { proc: null, sub: "mapa", conceito: null }, curadoria: { aba: "fontes" }
 };
@@ -323,32 +323,42 @@ BioInsight.estado = {
     return "<a href='" + (fi.doi ? "https://doi.org/" + esc(fi.doi) : "#/conceitos") + "' target='_blank' rel='noopener' title='" + esc(String(fi.autores || "").split(/[,;]/)[0] + " (" + fi.ano + "). " + fi.titulo) + "'>" + esc(id) + "</a>";
   };
   var partidaAtual = function (PR) { return S.protocoloPartida || PR.partida.texto; };
+  // textos de cada procedimento (dados/protocolos.js: textos); o padrão é o dos tratamentos
+  var textosProtocolo = function (PR) {
+    var t = (PR && PR.textos) || {};
+    return { titulo: t.titulo || "Como montar os tratamentos", montar: t.montar || "Eu monto os tratamentos", partir: t.partir || "Partir de protocolos do app",
+      notaMontar: t.notaMontar || "Você escreve os tratamentos na etapa Dados; lá há um guia do que anotar" + (S.procedimento === "desinfestacao" ? " e um montador de tratamento." : "."),
+      linha: t.linha || "tratamento", linhas: t.linhas || "tratamentos", falta: t.falta || "Falta anotar explantes e as medidas.",
+      levar: function (n) { return t.levar ? t.levar.replace("{n}", n) : "Levar " + n + " " + (n > 1 ? t.linhas || "tratamentos" : t.linha || "tratamento") + " para a tabela de Dados"; } };
+  };
   var desenharCaminhoProtocolo = function () {
     var caixa = $("caminho-protocolo"); if (!caixa) return;
-    var mostra = S.finalidade === "planta.pesquisa-protocolo" && !!S.procedimento;
+    var Pr = BioInsight.protocolos, PR = S.procedimento && Pr.de(S.procedimento);
+    // na pesquisa de protocolo (planta) e, na CIM e no etanol, com qualquer finalidade
+    var mostra = !!S.procedimento && (S.finalidade === "planta.pesquisa-protocolo" || !!(PR && PR.sempre));
     caixa.hidden = !mostra;
     if (!mostra) { caixa.innerHTML = ""; return; }
-    var Pr = BioInsight.protocolos, PR = Pr.de(S.procedimento), cam = S.caminhoProtocolo || "montar";
+    var cam = S.caminhoProtocolo || "montar", T = textosProtocolo(PR);
     var radio = function (v, titulo) {
       return "<label class='opcao-caminho'><input type='radio' name='caminho-protocolo' value='" + v + "'" + (cam === v ? " checked" : "") + "> <strong>" + titulo + "</strong></label>";
     };
-    var html = "<h3 class='sub'>Como montar os tratamentos</h3><div class='caminhos caminhos-lado'>" +
-      radio("montar", "Eu monto os tratamentos") + radio("protocolos", "Partir de protocolos do app") + "</div>";
-    if (cam === "montar") html += "<p class='nota'>Você escreve os tratamentos na etapa Dados; lá há um montador de tratamento e um guia do que anotar.</p>";
+    var html = "<h3 class='sub'>" + esc(T.titulo) + "</h3><div class='caminhos caminhos-lado'>" +
+      radio("montar", esc(T.montar)) + radio("protocolos", esc(T.partir)) + "</div>";
+    if (cam === "montar") html += "<p class='nota'>" + esc(T.notaMontar) + "</p>";
     else if (!PR) html += "<p class='nota'>Ainda não há protocolos prontos para " + esc(P()[S.procedimento].nome) + ". Use \"Eu monto os tratamentos\".</p>";
     else {
       var marcados = (S.protocolosEscolhidos || []).filter(function (id) { return PR.desenhos.some(function (d) { return d.id === id; }); });
-      var n = Pr.linhas(S.procedimento, marcados, partidaAtual(PR)).length;
-      html += "<p class='nota'>Partida: <code>" + esc(partidaAtual(PR)) + "</code>" + (marcados.length ? " · " + marcados.map(function (id) { return esc(PR.desenhos.filter(function (d) { return d.id === id; })[0].titulo); }).join(", ") : " · nenhum protocolo marcado") + "</p>" +
+      var n = marcados.length ? Pr.paraTabela(S.procedimento, marcados, partidaAtual(PR)).length : 0;
+      html += "<p class='nota'>" + esc(PR.partida.rotulo || "Partida") + ": <code>" + esc(partidaAtual(PR)) + "</code>" + (marcados.length ? " · " + marcados.map(function (id) { return esc(PR.desenhos.filter(function (d) { return d.id === id; })[0].titulo); }).join(", ") : " · nenhum protocolo marcado") + "</p>" +
         "<p class='acoes acoes-justas'><button type='button' class='botao botao-claro botao-pequeno' id='escolher-protocolos'>Escolher protocolos (" + PR.desenhos.length + " prontos)</button>" +
-        (n ? "<button type='button' class='botao botao-pequeno' id='levar-protocolos'>Levar " + n + " tratamento" + (n > 1 ? "s" : "") + " para a tabela de Dados</button>" : "") + "</p>";
+        (n ? "<button type='button' class='botao botao-pequeno' id='levar-protocolos'>" + esc(T.levar(n)) + "</button>" : "") + "</p>";
     }
     caixa.innerHTML = html;
   };
   var htmlProtocolos = function () {
     var Pr = BioInsight.protocolos, PR = Pr.de(S.procedimento), marcados = S.protocolosEscolhidos || [], partida = partidaAtual(PR);
-    return "<label class='campo-largo'>Tratamento de partida <span class='nota-inline'>entra em todos, como controle comum</span><input type='text' id='protocolo-partida' value='" + esc(partida) + "'></label>" +
-      "<p class='nota'>" + esc(PR.partida.nota) + " Fontes: " + PR.partida.fontes.map(linkFichaId).join(", ") + ".</p>" +
+    return "<label class='campo-largo'>" + esc(PR.partida.rotulo || "Tratamento de partida") + " <span class='nota-inline'>" + esc(PR.partida.dica || "entra em todos, como controle comum") + "</span><input type='text' id='protocolo-partida' value='" + esc(partida) + "'></label>" +
+      "<p class='nota'>" + esc(PR.partida.nota) + (PR.partida.fontes.length ? " Fontes: " + PR.partida.fontes.map(linkFichaId).join(", ") + "." : "") + "</p>" +
       "<ul class='lista-protocolos'>" + PR.desenhos.map(function (d) {
         return "<li><label><input type='checkbox' data-desenho='" + d.id + "'" + (marcados.indexOf(d.id) >= 0 ? " checked" : "") + "> <strong>" + esc(d.titulo) + "</strong>: " + esc(d.compara) + ".</label>" +
           "<span class='protocolo-tratamentos'>" + Pr.linhas(S.procedimento, [d.id], partida).map(function (n) { return "<code>" + esc(n) + "</code>"; }).join(" ") + "</span>" +
@@ -361,16 +371,21 @@ BioInsight.estado = {
     if (!BioInsight.protocolos.de(S.procedimento)) return;
     BioInsight.UI.modal.abrir({ titulo: "Protocolos prontos", sub: esc(P()[S.procedimento].nome), classe: "modal-protocolos", corpo: htmlProtocolos() });
   };
-  /* Põe tratamentos na tabela de Dados: os que já têm nome ficam; o exemplo intocado sai. */
-  var adicionarTratamentos = function (proc, nomes) {
+  /* Põe linhas na 1ª tabela de Dados (tratamentos, concentrações da CIM ou tempos do etanol): as que já
+     têm conteúdo ficam; o exemplo intocado sai. ordem: -1 do maior para o menor (CIM), 1 do menor para
+     o maior (tempos), 0 na ordem em que vieram. */
+  var adicionarTratamentos = function (proc, nomes, ordem) {
     if (!S.dados[proc] || (S.exemplo && S.exemplo.id === proc && !S.exemplo.editado)) { S.dados[proc] = E().vazio(proc); S.exemplo = null; $("selo-exemplo").hidden = true; }
-    var esq = (BioInsight.ENTRADAS[proc] || {}).tabelas || [], t = S.dados[proc].tabelas.tratamentos;
-    if (!t || !esq[0]) return 0;
-    var ncol = esq[0].colunas.length, cheias = t.linhas.filter(function (l) { return l.some(function (c) { return String(c || "").trim(); }); });
+    var esq = E().esquema(proc), td = esq.tabelas[0], dados = S.dados[proc], t = td && dados.tabelas[td.id];
+    if (!t) return 0;
+    var cheias = t.linhas.filter(function (l) { return l.some(function (c) { return String(c || "").trim(); }); });
     var ja = cheias.map(function (l) { return String(l[0] || "").trim(); }), novos = nomes.filter(function (n) { return ja.indexOf(n) < 0; });
-    var vazia = function (n) { var l = [n]; while (l.length < ncol) l.push(""); return l; };
-    t.linhas = cheias.concat(novos.map(vazia));
-    while (t.linhas.length < (esq[0].minLinhas || 1)) t.linhas.push(vazia(""));
+    t.linhas = cheias.concat(novos.map(function (n) { return E().linhaVazia(esq, td, dados, n); }));
+    if (ordem) {
+      var k = function (l) { var v = parseFloat(String(l[0]).replace(",", ".")); return isFinite(v) ? v : ordem * Infinity; };
+      t.linhas.sort(function (a, b) { var x = k(a), y = k(b); return x === y ? 0 : (x < y ? -1 : 1) * ordem; });
+    }
+    while (t.linhas.length < (td.minLinhas || 1)) t.linhas.push(E().linhaVazia(esq, td, dados));
     S.fonte = "tabela";
     return novos.length;
   };
@@ -434,6 +449,7 @@ BioInsight.estado = {
       // trocar de procedimento: o material do anterior só fica se também servir a este
       if (S.organismo && organismosDe(id, "").length && !compativel(S.organismo, id)) definirOrganismo("");
       S.procedimento = id; S.fonte = "tabela";
+      S.caminhoProtocolo = "montar"; S.protocolosEscolhidos = []; S.protocoloPartida = "";
     }
     materialDoProjeto(false);
     if (!S.dados[id]) S.dados[id] = E().vazio(id);
@@ -554,7 +570,10 @@ BioInsight.estado = {
     if (!G) { caixa.innerHTML = ""; return; }
     // na tela, só dois botões; o guia e o montador abrem em modal
     caixa.innerHTML = "<p class='acoes acoes-justas guia-botoes'><button type='button' class='botao botao-claro botao-pequeno' id='abrir-guia'>Que dados usar e como o app analisa</button>" +
-      (id === "desinfestacao" ? "<button type='button' class='botao botao-claro botao-pequeno' id='abrir-montador'>Montar um tratamento</button>" : "") + "</p>";
+      (id === "desinfestacao" ? "<button type='button' class='botao botao-claro botao-pequeno' id='abrir-montador'>Montar um tratamento</button>" : "") + "</p>" +
+      (S.planoBateladas && S.planoBateladas.proc === id && S.planoBateladas.lista.length ?
+        "<p class='nota'><strong>Bateladas planejadas</strong> (protocolos do app; cada uma é uma análise: anote, analise e registre no projeto): " +
+        S.planoBateladas.lista.map(function (b) { return "<span class='chip chip-neutro'>" + esc(b) + "</span>"; }).join(" ") + "</p>" : "");
   };
   var abrirGuia = function () {
     var G = (BioInsight.GUIA_DADOS || {})[S.procedimento]; if (!G) return;
@@ -1124,9 +1143,14 @@ BioInsight.estado = {
     });
     // pesquisa de protocolo: caminho, "Escolher protocolos" (modal) e "levar para a tabela"
     var levarProtocolos = function () {
-      var nomes = BioInsight.protocolos.linhas(S.procedimento, S.protocolosEscolhidos, S.protocoloPartida);
-      var n = adicionarTratamentos(S.procedimento, nomes);
-      avisar(n ? n + " tratamento" + (n > 1 ? "s" : "") + " na tabela de Dados. Falta anotar explantes e as medidas." : "Esses tratamentos já estão na tabela de Dados.");
+      var Pr = BioInsight.protocolos, PR = Pr.de(S.procedimento), T = textosProtocolo(PR);
+      var linhas = Pr.paraTabela(S.procedimento, S.protocolosEscolhidos, S.protocoloPartida);
+      var n = adicionarTratamentos(S.procedimento, linhas, PR.tipo === "concentracoes" ? -1 : PR.tipo === "bateladas" ? 1 : 0);
+      // etanol: as bateladas planejadas ficam à vista na etapa Dados (cada uma é uma análise)
+      if (PR.tipo === "bateladas") S.planoBateladas = { proc: S.procedimento, lista: Pr.linhas(S.procedimento, S.protocolosEscolhidos, S.protocoloPartida) };
+      desenharGuiaDados();
+      var plano = PR.tipo === "bateladas" ? " Plano de " + S.planoBateladas.lista.length + " bateladas na etapa Dados." : "";
+      avisar((n ? n + " " + (n > 1 ? T.linhas : T.linha) + " na tabela de Dados." : "Essas linhas já estão na tabela de Dados.") + plano + " " + T.falta);
     };
     $("caminho-protocolo").addEventListener("change", function (ev) {
       if (ev.target.name !== "caminho-protocolo") return;
