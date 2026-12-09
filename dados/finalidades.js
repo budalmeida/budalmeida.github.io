@@ -8,17 +8,19 @@
    aplica: { reinos, niveis, organismos (regex), procs } — onde a finalidade aparece.
    objetivos[]: { id, rotulo, teste: { proc, metrica, alvo: [op, valor | "@outraMetrica"] } ou null
                   (conferido à mão), ordena (produtividade | ciclo | qualidade), peso, conceitos,
-                  fontes ou origemAlvo: "laboratorio" (meta adotada pelo laboratório, editável) }
+                  fontes ou origemAlvo: "laboratorio" (meta adotada pelo laboratório, editável)
+                  ou "pesquisador" (alvo null: sem meta prévia, o app só mostra o valor medido) }
    Fonte das finalidades de plantas: F290 (Loyola-Vargas e Ochoa-Alejo, 2018). */
 
 var BioInsight = window.BioInsight || {};
 
 (function () {
   var PLANTA = { reinos: ["planta"], niveis: ["tecido", "órgão"], procs: ["desinfestacao", "micropropagacao"] };
+  // op null: objetivo sem meta prévia (o pesquisador define): o app mostra o valor medido, sem julgar
   var obj = function (id, rotulo, proc, metrica, op, valor, ordena, extra) {
-    var o = { id: id, rotulo: rotulo, teste: proc ? { proc: proc, metrica: metrica, alvo: [op, valor] } : null, ordena: ordena, peso: 1 };
+    var o = { id: id, rotulo: rotulo, teste: proc ? { proc: proc, metrica: metrica, alvo: op ? [op, valor] : null } : null, ordena: ordena, peso: 1 };
     for (var k in (extra || {})) o[k] = extra[k];
-    if (!o.fontes && !o.origemAlvo) o.origemAlvo = "laboratorio";
+    if (!o.fontes && !o.origemAlvo) o.origemAlvo = o.teste && !o.teste.alvo ? "pesquisador" : "laboratorio";
     return o;
   };
 
@@ -57,12 +59,13 @@ var BioInsight = window.BioInsight || {};
     },
     "planta.pesquisa-protocolo": {
       rotulo: "Pesquisa de protocolo", curto: "pesquisa de protocolo", origem: "material", aplica: PLANTA, fontes: ["F290"], ordenaPadrao: "qualidade",
-      explica: "Ajustar um protocolo novo comparando tratamentos com repetições suficientes.",
+      explica: "Ajustar um protocolo novo comparando tratamentos com repetições suficientes. As metas são do pesquisador: o app mostra o que cada ensaio mediu, sem meta prévia.",
+      // sem meta prévia (Matheus, 09/12): a pesquisa ainda define o que esperar; só o critério de sim/não fica
       objetivos: [
-        obj("tratamentos", "Pelo menos 3 tratamentos comparados na multiplicação", "micropropagacao", "nTrat", ">=", 3, "qualidade", { conceitos: ["planta.citocinina"] }),
+        obj("tratamentos", "Tratamentos comparados na multiplicação", "micropropagacao", "nTrat", null, null, "qualidade", { conceitos: ["planta.citocinina"] }),
         obj("otimo-dentro", "O melhor tratamento fica dentro da faixa testada", "micropropagacao", "doseNoExtremo", "=", false, "qualidade", { conceitos: ["planta.citocinina"] }),
-        obj("repeticoes", "Pelo menos 20 explantes por tratamento", "micropropagacao", "minExplantes", ">=", 20, "qualidade", { conceitos: ["micro.taxa-multiplicacao"] }),
-        obj("desinf-trat", "Pelo menos 3 tratamentos de desinfestação comparados", "desinfestacao", "nTrat", ">=", 3, "qualidade", { conceitos: ["planta.desinfestacao"] })
+        obj("repeticoes", "Explantes por tratamento (o menor n)", "micropropagacao", "minExplantes", null, null, "qualidade", { conceitos: ["micro.taxa-multiplicacao"] }),
+        obj("desinf-trat", "Tratamentos de desinfestação comparados", "desinfestacao", "nTrat", null, null, "qualidade", { conceitos: ["planta.desinfestacao"] })
       ]
     },
     "planta.melhoramento": {

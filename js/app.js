@@ -230,7 +230,7 @@ BioInsight.estado = {
         var onde = o.teste ? "medido em " + (P()[o.teste.proc] ? P()[o.teste.proc].nome : o.teste.proc) : "conferido à mão";
         var aqui = o.teste && o.teste.proc === S.procedimento;
         return "<li" + (aqui ? " class='objetivo-aqui'" : "") + "><label><input type='checkbox' data-objetivo='" + esc(o.id) + "'" + (on ? " checked" : "") + "> " + esc(o.rotulo) + "</label>" +
-          "<span class='nota-inline'>" + esc(onde) + (aqui ? " (este procedimento)" : "") + " · " + (o.origemAlvo === "laboratorio" ? "meta do laboratório" : "meta com fonte") + "</span></li>";
+          "<span class='nota-inline'>" + esc(onde) + (aqui ? " (este procedimento)" : "") + " · " + (o.origemAlvo === "pesquisador" ? "sem meta prévia: o pesquisador define" : o.origemAlvo === "laboratorio" ? "meta do laboratório" : "meta com fonte") + "</span></li>";
       }).join("") + "</ul>";
     }
     var d = ordemDerivada();
@@ -710,7 +710,7 @@ BioInsight.estado = {
   };
 
   /* Objetivos da finalidade neste ensaio (tela de resultado e trilha do relatório). */
-  var ESTADO_OBJ = { atingido: ["alcançado", "ok"], "nao-atingido": ["não alcançado", "erro"], "sem-medida": ["sem medida", "cinza"], "outro-teste": ["em outro procedimento", "neutro"], manual: ["conferir à mão", "neutro"] };
+  var ESTADO_OBJ = { atingido: ["alcançado", "ok"], "nao-atingido": ["não alcançado", "erro"], medido: ["medido · meta a definir", "neutro"], "sem-medida": ["sem medida", "cinza"], "outro-teste": ["em outro procedimento", "neutro"], manual: ["conferir à mão", "neutro"] };
   /* Leitura do motor (js/leitura.js); um erro nela não derruba a tela de resultado. */
   var montarLeitura = function (u) {
     try { return BioInsight.leitura ? BioInsight.leitura.montar(u) : null; }
@@ -724,7 +724,8 @@ BioInsight.estado = {
     var caixa = $("objetivos-resultado"), lista = objetivosDe(u), f = u.entrada.finalidade && FIN().obter(u.entrada.finalidade);
     caixa.hidden = !lista.length;
     if (!lista.length) { caixa.innerHTML = ""; return; }
-    var deste = lista.filter(function (o) { return o.estado !== "outro-teste" && o.estado !== "manual"; }), alc = deste.filter(function (o) { return o.estado === "atingido"; }).length;
+    // a contagem de alcançados só leva os que têm meta (os "medido" não têm meta prévia)
+    var deste = lista.filter(function (o) { return o.estado !== "outro-teste" && o.estado !== "manual" && o.estado !== "medido"; }), alc = deste.filter(function (o) { return o.estado === "atingido"; }).length;
     // à vista só o que este ensaio mede (e o que se confere à mão); os de outros procedimentos ficam recolhidos
     var aqui = lista.filter(function (o) { return o.estado !== "outro-teste"; }), fora = lista.filter(function (o) { return o.estado === "outro-teste"; });
     var item = function (o) {

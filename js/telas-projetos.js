@@ -8,7 +8,8 @@ var BioInsight = window.BioInsight || {};
 (function () {
   var esc = function (s) { return BioInsight.UI.esc(s); };
   var f = function (x) { return BioInsight.fmt(x); };
-  var EST = { atingido: ["alcançado", "ok"], "nao-atingido": ["não alcançado", "erro"], pendente: ["ainda sem medida", "cinza"], manual: ["conferir à mão", "neutro"] };
+  var EST = { atingido: ["alcançado", "ok"], "nao-atingido": ["não alcançado", "erro"], medido: ["medido · meta a definir", "neutro"], pendente: ["ainda sem medida", "cinza"], manual: ["conferir à mão", "neutro"] };
+  var CHIP_HIST = { atingido: "ok", "nao-atingido": "erro", medido: "neutro" };
   var data = function (iso) { try { return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }); } catch (e) { return ""; } };
 
   /* Projeto de demonstração (dados/demo-apresentacao.js): reserva sem banco para a apresentação.
@@ -39,9 +40,9 @@ var BioInsight = window.BioInsight || {};
       prog.map(function (o) {
         var E = EST[o.estado] || [o.estado, "neutro"];
         return "<tr><td>" + esc(o.rotulo) + (o.proc && Pr[o.proc] ? "<small class='ajuda'>" + esc(Pr[o.proc].nome) + "</small>" : "") + "</td><td><span class='chip chip-" + E[1] + "'>" + E[0] + "</span></td>" +
-          "<td>" + (o.historico.length ? o.historico.map(function (h) { return "<span class='chip chip-" + (h.estado === "atingido" ? "ok" : "erro") + "' title='" + esc(data(h.quando)) + "'>" + esc(data(h.quando)) + (typeof h.valor === "number" ? " · " + esc(f(h.valor)) : "") + "</span>"; }).join(" ") : "—") + "</td></tr>";
+          "<td>" + (o.historico.length ? o.historico.map(function (h) { return "<span class='chip chip-" + (CHIP_HIST[h.estado] || "neutro") + "' title='" + esc(data(h.quando)) + "'>" + esc(data(h.quando)) + (typeof h.valor === "number" ? " · " + esc(f(h.valor)) : "") + "</span>"; }).join(" ") : "—") + "</td></tr>";
       }).join("") + "</tbody></table></div>" +
-      (prox && Pr[prox] ? "<p class='acoes'><button type='button' class='botao' data-levar='" + esc(prox) + "'>Próximo ensaio: " + esc(Pr[prox].nome) + " →</button></p>" : "<p class='nota'>Todos os objetivos medidos foram alcançados no último resultado.</p>") +
+      (prox && Pr[prox] ? "<p class='acoes'><button type='button' class='botao' data-levar='" + esc(prox) + "'>Próximo ensaio: " + esc(Pr[prox].nome) + " →</button></p>" : "<p class='nota'>" + (prog.some(function (o) { return o.estado === "medido"; }) ? "Os objetivos com meta foram alcançados no último resultado; os sem meta prévia mostram o valor medido, para o pesquisador decidir." : "Todos os objetivos medidos foram alcançados no último resultado.") + "</p>") +
       "<p class='nota'>Vale o resultado mais recente de cada objetivo; o histórico mostra a evolução. As análises entram pelo botão \"Registrar no projeto\" da tela de resultado.</p>";
   };
 

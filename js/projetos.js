@@ -70,9 +70,10 @@ var BioInsight = window.BioInsight || {};
     }), projeto.objetivos && projeto.objetivos.length ? projeto.objetivos : null);
   };
 
-  /* Próximo ensaio sugerido: o procedimento do primeiro objetivo ainda não alcançado. */
+  /* Próximo ensaio sugerido: o procedimento do primeiro objetivo ainda não alcançado (os sem meta
+     prévia, "medido", já têm o que mostrar). */
   P.proximoEnsaio = function (progresso) {
-    var p = (progresso || []).filter(function (o) { return o.proc && o.estado !== "atingido"; })[0];
+    var p = (progresso || []).filter(function (o) { return o.proc && o.estado !== "atingido" && o.estado !== "medido"; })[0];
     return p ? p.proc : null;
   };
 

@@ -298,7 +298,7 @@ var BioInsight = window.BioInsight || {};
     });
   };
   var COR_OBJ = { atingido: "var(--verde)", "nao-atingido": "var(--erro)" };
-  var ROT_OBJ = { atingido: "alcançado", "nao-atingido": "não alcançado", pendente: "ainda sem medida", "sem-medida": "sem medida", "outro-teste": "medido em outro procedimento", manual: "conferido à mão" };
+  var ROT_OBJ = { atingido: "alcançado", "nao-atingido": "não alcançado", medido: "medido (meta a definir pelo pesquisador)", pendente: "ainda sem medida", "sem-medida": "sem medida", "outro-teste": "medido em outro procedimento", manual: "conferido à mão" };
 
   /* Mapa causal: Meio e condições → Fenômenos → Resultados medidos → Objetivos. Ao escolher um nó,
      só ele e as ligações dele ficam acesas. Em tela estreita, vira a lista de cadeias. */
@@ -370,12 +370,12 @@ var BioInsight = window.BioInsight || {};
     var fin = fid && BioInsight.finalidades.obter(fid), o = fin && fin.objetivos.filter(function (x) { return x.id === idObj; })[0];
     if (!o) return "<p class='vazio'>Escolha um conceito no mapa.</p>";
     var n = mapaDo(proc).nos["obj:" + idObj] || {};
-    var alvo = o.teste ? (function () { var a = o.teste.alvo; var op = { ">=": "≥", "<=": "≤", ">": ">", "<": "<", "=": "=" }[a[0]] || a[0]; return op + " " + (typeof a[1] === "string" && a[1].charAt(0) === "@" ? "o limite do laboratório (" + a[1].slice(1) + ")" : typeof a[1] === "boolean" ? (a[1] ? "sim" : "não") : f(a[1])); })() : "";
+    var alvo = o.teste && !o.teste.alvo ? "(sem meta prévia: o pesquisador define)" : o.teste ? (function () { var a = o.teste.alvo; var op = { ">=": "≥", "<=": "≤", ">": ">", "<": "<", "=": "=" }[a[0]] || a[0]; return op + " " + (typeof a[1] === "string" && a[1].charAt(0) === "@" ? "o limite do laboratório (" + a[1].slice(1) + ")" : typeof a[1] === "boolean" ? (a[1] ? "sim" : "não") : f(a[1])); })() : "";
     return "<h3>" + esc(o.rotulo) + "</h3><p class='nota' style='margin-top:0'>objetivo de: " + esc(fin.rotulo) + "</p>" +
       "<p><strong>Como se confere:</strong> " + (o.teste ? "em " + esc((BioInsight.PROCEDIMENTOS[o.teste.proc] || {}).nome || o.teste.proc) + ", métrica " + esc(BioInsight.relacoes.rotuloMetrica(o.teste.metrica)) + " " + esc(alvo) + "." : "à mão, fora dos procedimentos do app.") + "</p>" +
       "<p><strong>Situação:</strong> " + esc(ROT_OBJ[n.estado] || "ainda sem medida") + ".</p>" +
       ((o.conceitos || []).length ? "<div class='trilha-conceitos'>" + o.conceitos.map(function (k) { return BioInsight.conceitos.obter(k) ? "<button type='button' class='chip chip-conceito' data-conceito='" + esc(k) + "'>" + esc(BioInsight.conceitos.rotulo(k)) + "</button>" : ""; }).join("") + "</div>" : "") +
-      (o.origemAlvo === "laboratorio" ? "<p class='nota'>Meta adotada pelo laboratório: ajuste ao POP da sua espécie.</p>" : "") +
+      (o.origemAlvo === "laboratorio" ? "<p class='nota'>Meta adotada pelo laboratório: ajuste ao POP da sua espécie.</p>" : o.origemAlvo === "pesquisador" ? "<p class='nota'>Sem meta prévia: numa pesquisa de protocolo, o pesquisador decide o que basta. O app mostra o valor medido.</p>" : "") +
       ((o.fontes || []).length ? "<h4 class='sub'>Fontes</h4><ul class='fontes-relacao'>" + o.fontes.map(function (id) { var fi = ficha(id); return fi ? "<li><strong>" + esc(fi.id) + "</strong> " + esc(autor1(fi.autores)) + " (" + fi.ano + "). " + esc(fi.sustenta) + " " + linkDe(fi) + "</li>" : ""; }).join("") + "</ul>" : "");
   };
 

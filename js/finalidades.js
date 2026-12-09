@@ -64,7 +64,8 @@ var BioInsight = window.BioInsight || {};
   };
 
   /* Situação de cada objetivo neste ensaio: "atingido", "nao-atingido", "sem-medida"
-     (a métrica não saiu), "outro-teste" (é medido em outro procedimento) ou "manual". */
+     (a métrica não saiu), "medido" (sem meta prévia: só o valor), "outro-teste" (é medido em
+     outro procedimento) ou "manual". */
   var avaliarObjetivos = function (fid, proc, metricas, ctx, ativos) {
     var m = BioInsight.opcoes.juntar(metricas, ctx);
     return objetivos(fid, ativos).map(function (o) {
@@ -74,6 +75,8 @@ var BioInsight = window.BioInsight || {};
       var v = m[o.teste.metrica];
       r.valor = v;
       if (v === undefined || v === null) { r.estado = "sem-medida"; return r; }
+      // sem meta prévia (o pesquisador define): mostra o valor, sem julgar
+      if (!o.teste.alvo) { r.estado = "medido"; return r; }
       r.estado = BioInsight.opcoes.condicao([o.teste.metrica].concat(o.teste.alvo), m).ok ? "atingido" : "nao-atingido";
       return r;
     });
@@ -92,7 +95,7 @@ var BioInsight = window.BioInsight || {};
         }
         if (reg.procedimento !== o.teste.proc) return;
         var a = avaliarObjetivos(fid, reg.procedimento, reg.metricas || {}, reg.condicoes || {}, [o.id])[0];
-        if (a.estado === "atingido" || a.estado === "nao-atingido") historico.push({ quando: reg.criado_em, estado: a.estado, valor: a.valor });
+        if (a.estado === "atingido" || a.estado === "nao-atingido" || a.estado === "medido") historico.push({ quando: reg.criado_em, estado: a.estado, valor: a.valor });
       });
       var ultimo = historico[historico.length - 1];
       return { id: o.id, rotulo: o.rotulo, ordena: o.ordena, proc: o.teste ? o.teste.proc : null, estado: ultimo ? ultimo.estado : o.teste ? "pendente" : "manual", historico: historico };
@@ -108,7 +111,7 @@ var BioInsight = window.BioInsight || {};
     progresso(fid, registros, ativos).forEach(function (p) { estado[p.id] = p.estado; });
     var votos = { produtividade: 0, ciclo: 0, qualidade: 0 };
     objetivos(fid, ativos).forEach(function (o) {
-      if (!o.teste || o.teste.proc !== proc || estado[o.id] === "atingido") return;
+      if (!o.teste || o.teste.proc !== proc || estado[o.id] === "atingido" || estado[o.id] === "medido") return;
       votos[o.ordena] += o.peso || 1;
     });
     var max = Math.max(votos.produtividade, votos.ciclo, votos.qualidade);
@@ -122,7 +125,7 @@ var BioInsight = window.BioInsight || {};
     var estado = {}, saida = [];
     progresso(fid, registros, ativos).forEach(function (p) { estado[p.id] = p.estado; });
     objetivos(fid, ativos).forEach(function (o) {
-      if (estado[o.id] === "atingido" || (o.teste && proc && o.teste.proc !== proc)) return;
+      if (estado[o.id] === "atingido" || estado[o.id] === "medido" || (o.teste && proc && o.teste.proc !== proc)) return;
       (o.conceitos || []).forEach(function (k) { if (saida.indexOf(k) < 0) saida.push(k); });
     });
     return saida;

@@ -242,7 +242,7 @@ window.BioInsight = window.BioInsight || {};
         var p = o.teste.proc;
         if (!B.PROCEDIMENTOS[p]) { erros.push(fid + "/" + o.id + ": procedimento " + p); return; }
         var m = metricas[p] || (metricas[p] = exemplo(p).resultado.metricas);
-        var nome = o.teste.metrica, alvo = o.teste.alvo[1];
+        var nome = o.teste.metrica, alvo = o.teste.alvo && o.teste.alvo[1];
         if (nome.indexOf("ctx.") === 0) { if (B.ensaio.variaveisConhecidas(p).indexOf(nome.slice(4)) < 0) erros.push(fid + "/" + o.id + ": " + nome); }
         else if (!(nome in m)) erros.push(fid + "/" + o.id + ": métrica " + nome);
         if (typeof alvo === "string" && alvo.charAt(0) === "@" && !(alvo.slice(1) in m)) erros.push(fid + "/" + o.id + ": alvo " + alvo);
@@ -251,7 +251,7 @@ window.BioInsight = window.BioInsight || {};
     });
     afirmar(!erros.length, erros.join("; "));
   });
-  teste("Finalidade", "finalidades e objetivos têm fonte (ou meta do laboratório) e conceitos que existem", function () {
+  teste("Finalidade", "finalidades e objetivos têm fonte (ou meta do laboratório, ou nenhuma prévia: do pesquisador) e conceitos que existem", function () {
     var erros = [];
     Object.keys(B.FINALIDADES).forEach(function (fid) {
       var f = B.FINALIDADES[fid];
@@ -259,7 +259,7 @@ window.BioInsight = window.BioInsight || {};
       (f.fontes || []).forEach(function (id) { if (!ficha(id)) erros.push(fid + ": ficha " + id); });
       if (B.finalidades.ORDENS.indexOf(f.ordenaPadrao) < 0) erros.push(fid + ": ordenaPadrao");
       f.objetivos.forEach(function (o) {
-        if (!(o.fontes || []).length && o.origemAlvo !== "laboratorio") erros.push(fid + "/" + o.id + ": sem fonte nem meta do laboratório");
+        if (!(o.fontes || []).length && o.origemAlvo !== "laboratorio" && !(o.origemAlvo === "pesquisador" && o.teste && !o.teste.alvo)) erros.push(fid + "/" + o.id + ": sem fonte nem meta (do laboratório ou do pesquisador)");
         (o.fontes || []).forEach(function (id) { if (!ficha(id)) erros.push(fid + "/" + o.id + ": ficha " + id); });
         (o.conceitos || []).forEach(function (k) { if (!B.conceitos.obter(k)) erros.push(fid + "/" + o.id + ": conceito " + k); });
       });
@@ -309,6 +309,26 @@ window.BioInsight = window.BioInsight || {};
     var taxa = p.filter(function (x) { return x.id === "taxa"; })[0];
     afirmar(taxa.estado === "nao-atingido" && taxa.historico.length === 2 && taxa.historico[0].estado === "atingido", JSON.stringify(taxa));
     afirmar(F.objetivoDoPasso("planta.mudas-venda", "micropropagacao", [marco, abril]) === "produtividade", "taxa caiu: volta a pesar");
+  });
+  teste("Finalidade", "pesquisa de protocolo: sem meta prévia nos números (o pesquisador define); o app mostra o valor e não julga", function () {
+    var F = B.finalidades, f = F.obter("planta.pesquisa-protocolo"), por = {};
+    f.objetivos.forEach(function (o) { por[o.id] = o; });
+    ["tratamentos", "repeticoes", "desinf-trat"].forEach(function (id) {
+      afirmar(por[id].teste && por[id].teste.alvo === null && por[id].origemAlvo === "pesquisador" && !/[0-9]/.test(por[id].rotulo), id + ": " + JSON.stringify(por[id]));
+    });
+    afirmar(por["otimo-dentro"].teste.alvo && por["otimo-dentro"].origemAlvo === "laboratorio", "o critério de sim/não fica");
+    var a = F.avaliarObjetivos("planta.pesquisa-protocolo", "micropropagacao", { nTrat: 2, minExplantes: 8, doseNoExtremo: false }, {}), est = {};
+    a.forEach(function (x) { est[x.id] = x; });
+    afirmar(est.tratamentos.estado === "medido" && est.tratamentos.valor === 2 && est.repeticoes.estado === "medido" && est.repeticoes.valor === 8, JSON.stringify(a));
+    afirmar(est["otimo-dentro"].estado === "atingido" && est["desinf-trat"].estado === "outro-teste", JSON.stringify(a));
+    var micro = { procedimento: "micropropagacao", metricas: { nTrat: 2, minExplantes: 8, doseNoExtremo: false }, criado_em: "2026-12-01" };
+    var prog = F.progresso("planta.pesquisa-protocolo", [micro]), pe = {};
+    prog.forEach(function (x) { pe[x.id] = x; });
+    afirmar(pe.tratamentos.estado === "medido" && pe.tratamentos.historico.length === 1 && pe.tratamentos.historico[0].valor === 2, JSON.stringify(pe.tratamentos));
+    afirmar(pe["desinf-trat"].estado === "pendente", "desinfestação ainda sem registro");
+    afirmar(B.projetos.proximoEnsaio(prog) === "desinfestacao", "o medido não pede outro ensaio; falta a desinfestação");
+    var desinf = { procedimento: "desinfestacao", metricas: { nTrat: 4 }, criado_em: "2026-12-02" };
+    afirmar(B.projetos.proximoEnsaio(F.progresso("planta.pesquisa-protocolo", [micro, desinf])) === null, "tudo medido ou alcançado: nada a sugerir");
   });
   teste("Finalidade", "grupo do micro-organismo decide a biomassa (no lugar do antigo \"Produto\")", function () {
     var F = B.finalidades;
