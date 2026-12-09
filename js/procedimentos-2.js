@@ -255,7 +255,8 @@ var BioInsight = window.BioInsight || {};
       dados: { tratamentos: T, ignoradas: avisos.filter(function (a) { return a.codigo === "LINHA_INVALIDA"; }).length, meio: meioEsc, ph: phMeio, gel: gelMeio },
       metricas: (function () {
         // dose lida do nome do tratamento ("BAP 1 mg/L"): a escolha no extremo da faixa sugere ótimo fora dela
-        var dose = function (t) { var m = String(t.nome).match(/(\d+(?:[.,]\d+)?)/); return m ? numero(m[1]) : NaN; };
+        // outra citocinina (TDZ, meta-topolina, cinetina, zeatina): o número dela não é dose de BAP
+        var dose = function (t) { if (/tdz|topolina|cinetina|zeatina/i.test(t.nome)) return NaN; var m = String(t.nome).match(/(\d+(?:[.,]\d+)?)/); return m ? numero(m[1]) : NaN; };
         var ds = T.map(dose).filter(function (x) { return !isNaN(x); }), de = dose(escolha);
         // doseEscolhida: a dose do tratamento indicado, a mesma que entra nas condições do ensaio (js/ensaio.js)
         return { taxa: escolha.taxa, hiper: escolha.hiper, hiperMax: Math.max.apply(null, T.map(function (t) { return t.hiper; })), limHiper: LIM_HIPER,

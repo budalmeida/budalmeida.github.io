@@ -48,12 +48,13 @@ var BioInsight = window.BioInsight || {};
   /* Tratamentos dos desenhos escolhidos, a partir do de partida (o texto da pessoa, se o app o lê). */
   var linhas = function (proc, ids, textoPartida) {
     var P = de(proc); if (!P) return [];
-    var base = espec(textoPartida || P.partida.texto);
-    if (!base.agente) base = espec(P.partida.texto);
+    // cada procedimento pode ter o seu leitor do de partida (P.ler); o padrão é o da desinfestação
+    var ler = P.ler || function (t) { var e = espec(t); return e.agente ? e : null; };
+    var base = ler(textoPartida || P.partida.texto) || ler(P.partida.texto);
     var saida = [];
     P.desenhos.forEach(function (d) {
       if ((ids || []).indexOf(d.id) < 0) return;
-      d.gerar(base).forEach(function (e) { var n = nome(e); if (saida.indexOf(n) < 0) saida.push(n); });
+      d.gerar(base).forEach(function (e) { var n = typeof e === "string" ? e : nome(e); if (saida.indexOf(n) < 0) saida.push(n); });
     });
     return saida;
   };

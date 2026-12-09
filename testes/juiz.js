@@ -356,7 +356,24 @@ window.BioInsight = window.BioInsight || {};
     afirmar(todos.filter(function (n) { return n === "NaOCl 1% 20 min"; }).length === 1, JSON.stringify(todos));
     afirmar(Pr.linhas("desinfestacao", ["tempo"], "NaOCl 2% 15 min").join(" | ") === "NaOCl 2% 10 min | NaOCl 2% 20 min | NaOCl 2% 30 min", "parte do tratamento da pessoa");
     afirmar(Pr.linhas("desinfestacao", ["tempo"], "texto que o app não lê")[0] === "NaOCl 1% 10 min", "sem agente lido: volta ao de partida");
-    afirmar(Pr.linhas("micropropagacao", ["tempo"]).length === 0, "sem protocolos prontos: nada");
+    afirmar(Pr.linhas("germinacao", ["tempo"]).length === 0, "sem protocolos prontos: nada");
+  });
+  teste("Protocolo", "multiplicação: protocolos prontos dos POPs, com fichas; o analisador lê todos e só toma como dose de BAP o número do BAP", function () {
+    var Pr = B.protocolos, P = B.PROTOCOLOS.micropropagacao, erros = [], proc = B.PROCEDIMENTOS.micropropagacao;
+    P.partida.fontes.forEach(function (id) { if (!ficha(id)) erros.push("partida: " + id); });
+    P.desenhos.forEach(function (d) {
+      if (!B.POPS[d.pop]) erros.push(d.id + ": POP " + d.pop);
+      d.fontes.forEach(function (id) { if (!ficha(id)) erros.push(d.id + ": " + id); });
+      var ns = Pr.linhas("micropropagacao", [d.id]);
+      if (ns.length < 2) erros.push(d.id + ": menos de 2 tratamentos");
+      var r = proc.analisar(ns.map(function (n) { return n + "; 30; 60; 3"; }).join("\n"), {}, {});
+      if (!r || r.recusado || r.recusa) erros.push(d.id + ": o analisador recusou");
+    });
+    afirmar(!erros.length, erros.join("; "));
+    afirmar(Pr.linhas("micropropagacao", ["refinar-dose"], "BAP 2 mg/L").join(" | ") === "BAP 1,5 mg/L | BAP 2 mg/L | BAP 2,5 mg/L", Pr.linhas("micropropagacao", ["refinar-dose"], "BAP 2 mg/L").join(" | "));
+    afirmar(Pr.linhas("micropropagacao", ["ga3", "troca-gasosa"]).join(" | ") === "BAP 1 mg/L | BAP 1 mg/L + GA3 0,1 mg/L | BAP 1 mg/L · tampa ventilada", "o de partida uma vez só");
+    var r = proc.analisar("BAP 1 mg/L; 30; 40; 2\nTDZ 0,005 mg/L; 30; 90; 2\nMeta-topolina 2 µM; 30; 50; 2", {}, {});
+    afirmar(r.metricas.doseEscolhida === undefined && r.metricas.doseNoExtremo === false, JSON.stringify(r.metricas));
   });
   teste("Protocolo", "efeito de cada fator: só entre tratamentos que diferem nele; concentração e tempo juntos não se separam", function () {
     var T = exemplo("desinfestacao").resultado.dados.tratamentos, fx = B.protocolos.fatores(T);

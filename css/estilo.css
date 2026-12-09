@@ -751,6 +751,13 @@ body[data-modo="b2b"] .so-freemium, body[data-modo="freemium"] .so-b2b { display
 .montador .campos { margin-top: 12px; }
 .montador-saida { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
 
+.chip-fechar { border: 0; background: transparent; color: inherit; font-size: 1.05rem; line-height: 1; padding: 0 0 0 6px; cursor: pointer; opacity: .65; }
+.chip-fechar:hover { opacity: 1; color: var(--erro); }
+.caminhos-lado { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.objetivos-curtos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0 0; }
+.acoes-justas { margin-top: 10px; align-items: center; }
+.guia-botoes { margin: 0 0 12px; }
+
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { height: auto; background: #fff; font-size: 10.5pt; }
