@@ -58,8 +58,13 @@ var BioInsight = window.BioInsight || {};
     });
     var de = function (id) { return partes.filter(function (x) { return x.agente === id; })[0] || null; };
     var cloro = de("naocl");
+    // o que vem depois de " · " (o montador de tratamento escreve assim): agitação, enxágues e material
+    var s = String(nome || "").toLowerCase(), rpm = s.match(/agita[çc][aã]o\D{0,12}?(\d+(?:[.,]\d+)?)\s*rpm/);
+    var agitacao = /sem agita/.test(s) ? "sem" : rpm ? numero(rpm[1]) : /agita/.test(s) ? "com" : null;
+    var enx = s.match(/(\d+)\s*enx[aá]gu/), mat = String(nome || "").match(/·\s*em\s+([^·]+)/);
     return { partes: partes, agentes: partes.filter(function (x) { return x.agente !== "surfactante"; }).map(function (x) { return x.nome; }).join(" + "),
-      naocl: cloro ? cloro.conc : null, naoclMin: cloro ? cloro.min : null, etanol: !!de("etanol") };
+      naocl: cloro ? cloro.conc : null, naoclMin: cloro ? cloro.min : null, etanol: !!de("etanol"),
+      agitacao: agitacao, enxagues: enx ? parseInt(enx[1], 10) : null, material: mat ? mat[1].trim() : null };
   };
 
   var analisarDesinfestacao = function (texto, contexto, campos) {

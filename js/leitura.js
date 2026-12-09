@@ -3,6 +3,7 @@
      condicao   em que condições as conclusões valem (espécie, explante e o contexto informado);
      achados    o que o dado mostra de biológico (bactéria persistente, fitotoxicidade...), com o conceito e a ficha;
      dose       desinfestação: exposição ao cloro (% × min) contra fungo, bactéria e morte, e a janela útil;
+     fatores    desinfestação: efeito de cada fator (pares de tratamentos que só diferem nele; js/protocolos.js);
      areas      as relações que valem neste ensaio, agrupadas por área do saber, cada uma com o número deste ensaio;
      naoValem   as relações que não valem aqui, e em que condição valeriam;
      podeMudar  o que mudaria o resultado: regras com fonte, dados que faltam e hipóteses sem fonte.
@@ -245,6 +246,7 @@ var BioInsight = window.BioInsight || {};
     var proc = u.entrada.procedimento, R = BioInsight.relacoes;
     procAtual = proc;
     var saida = { procedimento: proc, condicao: condicao(u, proc), achados: achados(u), dose: proc === "desinfestacao" ? dose(u) : null,
+      fatores: proc === "desinfestacao" && BioInsight.protocolos ? BioInsight.protocolos.fatores((u.resultado.dados || {}).tratamentos) : null,
       areas: [], naoValem: [], podeMudar: [], relacoes: 0, fichas: [] };
     var avaliadas = R ? R.avaliarTodas(proc, u.resultado.metricas || {}, u.condicoes || {}) : [];
     saida.relacoes = avaliadas.length;

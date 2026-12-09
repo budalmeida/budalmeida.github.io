@@ -731,6 +731,26 @@ body[data-modo="b2b"] .so-freemium, body[data-modo="freemium"] .so-b2b { display
 
 /* ---------- impressão: as telas de resultado empilhadas, sem a casca ---------- */
 @page { size: A4; margin: 15mm; }
+/* projeto aberto na etapa Material; caminhos da pesquisa de protocolo; guia e montador da etapa Dados */
+.cartao-projeto-material { background: linear-gradient(160deg, var(--destaque-claro), var(--papel) 70%); }
+.resumo-projeto { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; margin: 0; }
+.resumo-projeto dt { font-weight: 700; color: var(--tinta-suave); font-size: 0.85rem; text-transform: uppercase; letter-spacing: .04em; padding-top: 2px; }
+.resumo-projeto dd { margin: 0; }
+.caminhos { display: grid; gap: 8px; margin-bottom: 12px; }
+.opcao-caminho { display: flex; gap: 10px; align-items: flex-start; border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; cursor: pointer; }
+.opcao-caminho:has(input:checked) { border-color: var(--destaque); background: var(--destaque-claro); }
+.opcao-caminho > span { display: flex; flex-direction: column; gap: 2px; }
+.lista-protocolos { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 10px; }
+.lista-protocolos li { border: 1px solid var(--linha); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.protocolo-tratamentos { display: flex; flex-wrap: wrap; gap: 6px; }
+.protocolo-tratamentos code, .montador-saida code { background: var(--fundo); border: 1px solid var(--linha); border-radius: 6px; padding: 2px 6px; font-size: 0.86rem; }
+.guia-dados summary, .montador summary { font-weight: 700; cursor: pointer; }
+.guia-colunas { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 12px; }
+.guia-colunas h4 { margin: 0 0 6px; font-size: 0.95rem; }
+.guia-colunas ul { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.92rem; }
+.montador .campos { margin-top: 12px; }
+.montador-saida { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 12px; }
+
 @media print {
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   html, body { height: auto; background: #fff; font-size: 10.5pt; }

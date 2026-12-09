@@ -128,6 +128,16 @@ var BioInsight = window.BioInsight || {};
     if (d.janela) html += "<p class='leitura-janela'><strong>Janela útil.</strong> " + esc(d.janela.texto) + "</p>";
     return html + "<p class='nota'>" + esc(d.nota) + "</p>";
   };
+  /* Efeito de cada fator: pares de tratamentos que só diferem nele, e os que mudaram juntos. */
+  var htmlFatores = function (x) {
+    var html = "<h3 class='sub'>Efeito de cada fator</h3><p class='nota' style='margin-top:0'>Fatores que variam entre os tratamentos: " + esc(x.fatores.map(function (k) { return k.rotulo + " (" + k.niveis.join(", ") + ")"; }).join("; ")) + ". O efeito de um fator só se lê entre tratamentos que diferem apenas nele.</p>";
+    var pares = [];
+    x.fatores.forEach(function (k) { k.pares.forEach(function (p) { pares.push(p.texto); }); });
+    if (pares.length) html += "<ul class='leitura-dose'>" + pares.map(function (t) { return "<li>" + esc(t) + "</li>"; }).join("") + "</ul>";
+    if (x.confundidos.length) html += "<ul class='leitura-dose'>" + x.confundidos.map(function (c) { return "<li><strong>Não se separa.</strong> " + esc(c.texto) + "</li>"; }).join("") + "</ul>";
+    else if (x.semPar.length) html += "<p class='nota'>Sem par que isole: " + esc(x.semPar.join(", ")) + ". Monte um tratamento que mude só esse fator.</p>";
+    return html;
+  };
   var ROT_MUDA = { regra: "Regras com fonte: o que muda o resultado", falta: "Falta informar: a relação existe, mas o dado não", hipotese: "Hipóteses a testar, sem fonte" };
   var htmlLeitura = function (L) {
     var html = "";
@@ -138,6 +148,7 @@ var BioInsight = window.BioInsight || {};
       }).join("") + "</ul>";
     }
     if (L.dose) html += htmlDose(L.dose);
+    if (L.fatores) html += htmlFatores(L.fatores);
     if (L.areas.length) {
       var cores = BioInsight.CAMPOS_GRAFO || {};
       html += "<h3 class='sub'>Conceitos envolvidos, por área</h3><div class='leitura-areas'>" + L.areas.map(function (a) {

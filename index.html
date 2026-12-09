@@ -87,8 +87,10 @@
 
       <!-- 2. Material biológico, finalidade e nível de detalhe -->
       <section class="tela" data-tela="material">
-        <div class="cartao">
-          <h2>Com que material? <span class="selo" id="material-proc"></span></h2>
+        <!-- projeto aberto: o material e a finalidade vêm dele; a lista de espécies só abre para trocar ou comparar -->
+        <div class="cartao cartao-projeto-material" id="cartao-projeto-material" hidden></div>
+        <div class="cartao" id="cartao-material">
+          <h2><span id="material-titulo">Com que material?</span> <span class="selo" id="material-proc"></span></h2>
           <p class="nota" style="margin-top:0" id="material-nota"></p>
           <div class="grade-especies" id="cartoes-especies"></div>
           <div class="campos">
@@ -106,13 +108,8 @@
         <div class="cartao" id="cartao-objetivos">
           <h2>Objetivos da finalidade</h2>
           <div id="objetivos-finalidade"></div>
-          <h3 class="sub">Ordem das decisões neste passo</h3>
-          <div class="segmentado" role="group" aria-label="Ordem das decisões" id="campo-objetivo">
-            <button type="button" data-valor="produtividade" aria-pressed="true">Produtividade</button>
-            <button type="button" data-valor="ciclo" aria-pressed="false">Tempo de ciclo</button>
-            <button type="button" data-valor="qualidade" aria-pressed="false">Controle de qualidade</button>
-          </div>
-          <p class="nota" style="margin-top:8px" id="nota-ordem">A ordem vem dos objetivos ainda não alcançados que este procedimento mede. Pode ser trocada aqui ou na tela de decisões, sem refazer a análise.</p>
+          <!-- pesquisa de protocolo: comparar tratamentos montados ou partir dos protocolos do app -->
+          <div id="caminho-protocolo" hidden></div>
         </div>
         <div class="cartao">
           <h2>Nível de detalhe</h2>
@@ -162,6 +159,7 @@
           <p class="selo-exemplo" id="selo-exemplo" hidden>Exemplo com dados fictícios</p>
           <p class="faixa-contexto" id="faixa-contexto" hidden></p>
         </div>
+        <div id="guia-dados" hidden></div>
         <div class="abas" role="group" aria-label="Forma de entrada" id="abas-dados"></div>
         <div id="area-formulario"></div>
         <div id="area-texto" hidden>
@@ -363,6 +361,8 @@
   <script src="js/pops.js"></script>
   <script src="dados/finalidades.js"></script>
   <script src="js/finalidades.js"></script>
+  <script src="dados/protocolos.js"></script>
+  <script src="js/protocolos.js"></script>
   <script src="js/nucleo.js"></script>
   <script src="js/curadoria.js"></script>
   <script src="dados/faixas.js"></script>

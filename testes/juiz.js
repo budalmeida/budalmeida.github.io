@@ -330,6 +330,47 @@ window.BioInsight = window.BioInsight || {};
     var desinf = { procedimento: "desinfestacao", metricas: { nTrat: 4 }, criado_em: "2026-12-02" };
     afirmar(B.projetos.proximoEnsaio(F.progresso("planta.pesquisa-protocolo", [micro, desinf])) === null, "tudo medido ou alcançado: nada a sugerir");
   });
+  teste("Protocolo", "montador: o nome que ele escreve é lido de volta igual (agente, etanol, Tween, agitação, enxágues, material)", function () {
+    var Pr = B.protocolos;
+    var e = { etanol: { conc: 70, min: 0.5 }, agente: { id: "caocl", conc: 2.5, min: 12 }, tween: true, agitacao: 150, enxagues: 3, material: "morango" };
+    var n = Pr.nome(e);
+    afirmar(n === "Etanol 70% 30 s + Ca(OCl)2 2,5% 12 min + Tween 20 · agitação 150 rpm · 3 enxágues · em morango", n);
+    afirmar(JSON.stringify(Pr.espec(n)) === JSON.stringify(e), JSON.stringify(Pr.espec(n)));
+    var l = B.lerTratamentoDesinf("NaOCl 1% 20 min · sem agitação");
+    afirmar(l.naocl === 1 && l.naoclMin === 20 && l.agitacao === "sem" && l.enxagues === null && l.material === null, JSON.stringify(l));
+    afirmar(B.lerTratamentoDesinf("Etanol 70% 1 min + NaOCl 1% 15 min").agitacao === null, "sem menção: agitação não informada");
+    afirmar(Pr.materialCurto("Fragaria × ananassa (morango) — meristema") === "morango" && Pr.materialCurto("Eucalyptus grandis — segmento nodal") === "Eucalyptus", "material curto");
+  });
+  teste("Protocolo", "protocolos prontos: tirados de POPs que existem, com fichas que existem; o de partida entra uma vez só, como controle comum", function () {
+    var Pr = B.protocolos, P = B.PROTOCOLOS.desinfestacao, erros = [];
+    P.partida.fontes.forEach(function (id) { if (!ficha(id)) erros.push("partida: " + id); });
+    P.desenhos.forEach(function (d) {
+      if (!B.POPS[d.pop]) erros.push(d.id + ": POP " + d.pop);
+      d.fontes.forEach(function (id) { if (!ficha(id)) erros.push(d.id + ": " + id); });
+      var ns = Pr.linhas("desinfestacao", [d.id]);
+      if (ns.length < 2) erros.push(d.id + ": menos de 2 tratamentos");
+      ns.forEach(function (n) { if (!B.lerTratamentoDesinf(n).partes.length) erros.push(d.id + ": o app não lê " + n); });
+    });
+    afirmar(!erros.length, erros.join("; "));
+    var todos = Pr.linhas("desinfestacao", P.desenhos.map(function (d) { return d.id; }));
+    afirmar(todos.filter(function (n) { return n === "NaOCl 1% 20 min"; }).length === 1, JSON.stringify(todos));
+    afirmar(Pr.linhas("desinfestacao", ["tempo"], "NaOCl 2% 15 min").join(" | ") === "NaOCl 2% 10 min | NaOCl 2% 20 min | NaOCl 2% 30 min", "parte do tratamento da pessoa");
+    afirmar(Pr.linhas("desinfestacao", ["tempo"], "texto que o app não lê")[0] === "NaOCl 1% 10 min", "sem agente lido: volta ao de partida");
+    afirmar(Pr.linhas("micropropagacao", ["tempo"]).length === 0, "sem protocolos prontos: nada");
+  });
+  teste("Protocolo", "efeito de cada fator: só entre tratamentos que diferem nele; concentração e tempo juntos não se separam", function () {
+    var T = exemplo("desinfestacao").resultado.dados.tratamentos, fx = B.protocolos.fatores(T);
+    var por = {}; fx.fatores.forEach(function (x) { por[x.id] = x; });
+    afirmar(por.etanol && por.etanol.pares.length === 1 && /NaOCl 1% 15 min/.test(por.etanol.pares[0].a) && /Etanol/.test(por.etanol.pares[0].b), JSON.stringify(por.etanol));
+    afirmar(por.conc && !por.conc.pares.length && por.tempo && !por.tempo.pares.length, "conc e tempo sem par");
+    afirmar(fx.confundidos.length === 1 && /Concentração e tempo mudaram juntos/.test(fx.confundidos[0].texto), JSON.stringify(fx.confundidos));
+    var mk = function (nome, n, fu, ba, mo) { var bons = n - fu - ba - mo; return { nome: nome, n: n, fu: fu, ba: ba, mo: mo, p: bons / n, ic: [Math.max(0, bons / n - 0.15), Math.min(1, bons / n + 0.15)] }; };
+    var f2 = B.protocolos.fatores([mk("NaOCl 1% 20 min · com agitação", 40, 2, 2, 2), mk("NaOCl 1% 20 min · sem agitação", 40, 20, 4, 2), mk("NaOCl 1% 20 min · com agitação · em morango", 40, 6, 2, 8)]);
+    var ag = f2.fatores.filter(function (x) { return x.id === "agitacao"; })[0], mat = f2.fatores.filter(function (x) { return x.id === "material"; })[0];
+    afirmar(ag.pares.length === 1 && Math.abs(ag.pares[0].dAprov + 0.5) < 1e-9 && ag.pares[0].clara, JSON.stringify(ag.pares[0]));
+    afirmar(mat.pares.length === 1 && mat.pares[0].para === "morango" && mat.pares[0].de === "o do projeto", JSON.stringify(mat.pares[0]));
+    afirmar(B.protocolos.fatores([mk("NaOCl 1% 20 min", 40, 2, 2, 2), mk("NaOCl 1% 20 min", 40, 3, 2, 2)]) === null, "nada varia: sem leitura de fator");
+  });
   teste("Finalidade", "grupo do micro-organismo decide a biomassa (no lugar do antigo \"Produto\")", function () {
     var F = B.finalidades;
     afirmar(F.grupoDe("Aspergillus niger") === "fungo" && F.processoDe("Aspergillus niger") === "fungo", "Aspergillus");
