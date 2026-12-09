@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 72 64" role="img" aria-label="BioInsight">
+  <!-- folha -->
+  <path d="M6 40c0-11 9-14 15-8 1 11-8 15-15 8z" fill="#0b6b4f"/>
+  <path d="M8 39c5-1 9-3 12-6" fill="none" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+  <!-- degraus da hélice -->
+  <g stroke-width="2.6" stroke-linecap="round">
+    <path d="M27 13h12" stroke="#0b6b4f"/>
+    <path d="M26 20h14" stroke="#1668c7"/>
+    <path d="M26 44h14" stroke="#1668c7"/>
+    <path d="M27 51h12" stroke="#0b6b4f"/>
+  </g>
+  <!-- fitas da hélice -->
+  <g fill="none" stroke="#0b6b4f" stroke-width="4" stroke-linecap="round">
+    <path d="M22 5c26 13-8 22 11 27s-15 14 11 27"/>
+    <path d="M44 5c-26 13 8 22-11 27s15 14-11 27"/>
+  </g>
+  <!-- rede de dados -->
+  <g fill="none" stroke="#1668c7" stroke-width="1.4">
+    <path d="M50 14l9 9 5 9-5 9-9 9M50 14v0M59 23l-8 7M59 41l-8-7M51 30l13 2M51 34l13-2"/>
+  </g>
+  <g fill="#1668c7">
+    <circle cx="50" cy="14" r="2.6"/>
+    <circle cx="59" cy="23" r="3"/>
+    <circle cx="51" cy="30" r="2.4"/>
+    <circle cx="51" cy="34" r="2.4"/>
+    <circle cx="59" cy="41" r="3"/>
+    <circle cx="50" cy="50" r="2.6"/>
+  </g>
+  <circle cx="64" cy="32" r="4.2" fill="#fff" stroke="#f2a900" stroke-width="2.4"/>
+  <circle cx="64" cy="32" r="1.6" fill="#f2a900"/>
+</svg>

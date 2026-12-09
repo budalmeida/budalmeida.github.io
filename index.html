@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BioInsight</title>
+  <link rel="icon" href="img/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/estilo.css">
+</head>
+<body data-modo="b2b">
+  <!-- ícones (traço simples, sem dependência externa) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-material" viewBox="0 0 24 24"><path d="M12 21c-4-3-7-6.5-7-10.5A7 7 0 0 1 12 3a7 7 0 0 1 7 7.5c0 4-3 7.5-7 10.5Z"/><path d="M12 7v9M9 10l3 2 3-2"/></symbol>
+    <symbol id="i-procedimento" viewBox="0 0 24 24"><path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 1.8 3h10.4a2 2 0 0 0 1.8-3l-5-9V3"/><path d="M7.5 15h9"/></symbol>
+    <symbol id="i-dados" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M3 14h18M9 4v16"/></symbol>
+    <symbol id="i-resultado" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></symbol>
+    <symbol id="i-decisoes" viewBox="0 0 24 24"><path d="M12 3v6M12 9l-6 5v7M12 9l6 5v7"/><circle cx="12" cy="3" r="1"/></symbol>
+    <symbol id="i-relatorio" viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h8M9 17h6"/></symbol>
+    <symbol id="i-recolher" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-dado" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1.2"/><circle cx="15" cy="15" r="1.2"/><circle cx="15" cy="9" r="1.2"/><circle cx="9" cy="15" r="1.2"/></symbol>
+    <symbol id="i-cadeado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-conceitos" viewBox="0 0 24 24"><circle cx="6" cy="6" r="2.5"/><circle cx="18" cy="7" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M8.3 7.2 15.6 7M7.3 8.2l3.6 7.6M16.9 9.3l-3.7 6.6"/></symbol>
+    <symbol id="i-curadoria" viewBox="0 0 24 24"><path d="M12 3 5 6v5c0 4.5 3 8.3 7 10 4-1.7 7-5.5 7-10V6z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-projetos" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 14l2.5 2.5L16 11"/></symbol>
+    <symbol id="i-contexto" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-meio" viewBox="0 0 24 24"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v7c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M8.5 13.5h.01M12 14.5h.01M15.5 13h.01"/></symbol>
+  </svg>
+
+  <div class="app" id="app" data-lateral="aberta">
+    <nav class="lateral" aria-label="Etapas">
+      <div class="lateral-topo">
+        <a class="marca" href="#/procedimento" title="BioInsight">
+          <img src="img/logo.svg" alt="">
+          <span class="marca-nome"><span class="bio">Bio</span><span class="insight">Insight</span></span>
+        </a>
+        <button class="recolher" type="button" id="botao-recolher" aria-label="Recolher a barra lateral"><svg><use href="#i-recolher"/></svg></button>
+      </div>
+      <ol class="passos" id="etapas"></ol>
+      <p class="lateral-grupo">Biblioteca</p>
+      <ol class="passos passos-biblioteca" id="ferramentas"></ol>
+      <div class="lateral-rodape">
+        <div class="modo" role="group" aria-label="Tipo de conta">
+          <button type="button" data-modo="b2b" aria-pressed="true">Empresa</button>
+          <button type="button" data-modo="freemium" aria-pressed="false">Grátis</button>
+        </div>
+        <p class="so-freemium uso" id="uso-freemium"></p>
+        <p class="versao">Motor v<span id="versao-motor"></span> · <a href="testes/testes.html">testes</a></p>
+      </div>
+    </nav>
+
+    <header class="barra">
+      <div>
+        <p class="barra-etapa" id="barra-etapa"></p>
+        <h1 class="barra-titulo" id="barra-titulo">BioInsight</h1>
+      </div>
+      <div class="chips-selecao" id="chips-selecao"></div>
+    </header>
+
+    <main class="palco" id="palco">
+      <p class="veredito veredito-erro aviso-topo" id="aviso-limite" hidden>Limite de interpretações gratuitas do mês atingido. O plano Empresa não tem limite.</p>
+      <p class="aviso-topo aviso-info" id="aviso-rota" hidden></p>
+
+      <!-- 1. Procedimento -->
+      <section class="tela" data-tela="procedimento">
+        <div class="cabeca-tela">
+          <h2>Que procedimento você quer interpretar?</h2>
+          <p class="nota">Estes quatro estão completos: meio, contexto do experimento, decisões com fonte e POPs. Toque em Material, Bancada ou Contexto para ver o que cada um pede.</p>
+        </div>
+        <div class="grade-prontos" id="catalogo"></div>
+        <details class="cartao acordeao-simples" id="painel-construcao">
+          <summary>Em construção <span class="nota-inline">procedimentos que por enquanto analisam só os dados, sem meio, contexto e POPs</span></summary>
+          <div id="catalogo-construcao"></div>
+          <h3 class="sub">Exemplos destes procedimentos <button class="botao botao-claro botao-pequeno" type="button" id="botao-sortear"><svg class="ic"><use href="#i-dado"/></svg>Sortear um caso</button></h3>
+          <div class="galeria" id="galeria-exemplos"></div>
+          <p class="nota">Os exemplos têm dados fictícios, criados para mostrar um caso com decisão a tomar. As bateladas são simuladas a partir de parâmetros de artigos.</p>
+          <details class="cartao acordeao-simples so-b2b" id="painel-contexto">
+            <summary>Contexto econômico do cultivo em batelada <span class="nota-inline">opcional, usado nas projeções anuais</span></summary>
+            <div class="campos campos-4">
+              <label>Volume do reator (L) <input type="text" inputmode="decimal" id="campo-volume" value="100"></label>
+              <label>Tempo entre bateladas (h) <input type="text" inputmode="decimal" id="campo-tempo-morto" value="4"></label>
+              <label>Dias de operação por ano <input type="text" inputmode="decimal" id="campo-dias" value="300"></label>
+              <label>Valor do produto (R$/kg) <input type="text" inputmode="decimal" id="campo-preco" placeholder="opcional"></label>
+            </div>
+          </details>
+        </details>
+      </section>
+
+      <!-- 2. Material biológico, finalidade e nível de detalhe -->
+      <section class="tela" data-tela="material">
+        <div class="cartao">
+          <h2>Com que material? <span class="selo" id="material-proc"></span></h2>
+          <p class="nota" style="margin-top:0" id="material-nota"></p>
+          <div class="grade-especies" id="cartoes-especies"></div>
+          <div class="campos">
+            <label class="campo-largo">Outra espécie, linhagem ou tecido
+              <input type="text" id="campo-organismo" list="lista-especies" placeholder="ex.: Solanum tuberosum" autocomplete="off">
+              <datalist id="lista-especies"></datalist>
+            </label>
+            <p class="info-organismo" id="info-organismo"></p>
+            <label class="campo-largo">Finalidade <span class="nota-inline">o que você quer entregar ao fim</span>
+              <select id="campo-finalidade"></select>
+            </label>
+            <p class="info-organismo" id="info-finalidade"></p>
+          </div>
+        </div>
+        <div class="cartao" id="cartao-objetivos">
+          <h2>Objetivos da finalidade</h2>
+          <div id="objetivos-finalidade"></div>
+          <h3 class="sub">Ordem das decisões neste passo</h3>
+          <div class="segmentado" role="group" aria-label="Ordem das decisões" id="campo-objetivo">
+            <button type="button" data-valor="produtividade" aria-pressed="true">Produtividade</button>
+            <button type="button" data-valor="ciclo" aria-pressed="false">Tempo de ciclo</button>
+            <button type="button" data-valor="qualidade" aria-pressed="false">Controle de qualidade</button>
+          </div>
+          <p class="nota" style="margin-top:8px" id="nota-ordem">A ordem vem dos objetivos ainda não alcançados que este procedimento mede. Pode ser trocada aqui ou na tela de decisões, sem refazer a análise.</p>
+        </div>
+        <div class="cartao">
+          <h2>Nível de detalhe</h2>
+          <div class="grade-modos">
+            <button type="button" class="cartao-modo" id="modo-rapido" aria-pressed="false"><strong>Modo rápido</strong><span>Parte da condição de referência: meio padrão e dados de contexto da literatura (ou ilustrativos, marcados). Vai direto aos dados.</span></button>
+            <button type="button" class="cartao-modo" id="modo-detalhado" aria-pressed="false"><strong>Montagem detalhada</strong><span>Meio e componentes, material, ferramentas, etapas de preparo e desinfestação com tempos, ambiente e EPI.</span></button>
+          </div>
+        </div>
+        <details class="cartao acordeao-simples" id="painel-grafo">
+          <summary>Fundamentação <span class="nota-inline">como procedimentos, conceitos e fontes se conectam</span></summary>
+          <div id="corpo-grafo" style="margin-top:14px"></div>
+          <p style="margin-top:14px"><button class="botao botao-claro" type="button" id="botao-referencias">Buscar na biblioteca de referência</button></p>
+          <div id="painel-referencias" hidden>
+            <h3 class="sub">Biblioteca de referência <span class="selo" id="referencias-selo"></span></h3>
+            <div id="corpo-referencias"></div>
+          </div>
+        </details>
+      </section>
+
+      <!-- 3. Meio e substrato -->
+      <section class="tela" data-tela="meio">
+        <div id="corpo-meio"></div>
+        <p class="acoes"><button class="botao" type="button" id="ir-dados-meio">Continuar →</button></p>
+      </section>
+
+      <!-- 4. Contexto do experimento -->
+      <section class="tela" data-tela="contexto">
+        <div id="corpo-contexto"></div>
+        <p class="acoes"><button class="botao" type="button" id="ir-dados-contexto">Ir aos dados →</button></p>
+      </section>
+
+      <!-- 4. Dados -->
+      <section class="tela" data-tela="dados">
+        <div class="barra-acoes" id="barra-dados">
+          <div class="grupo-botoes">
+            <div class="menu-exemplo">
+              <button class="botao botao-claro" type="button" id="botao-exemplo">Usar exemplo</button>
+            </div>
+            <button class="botao botao-claro" type="button" id="botao-limpar">Limpar</button>
+            <label class="botao botao-claro" for="campo-arquivo">Importar CSV</label>
+            <input type="file" id="campo-arquivo" accept=".csv,.txt,text/csv,text/plain" class="oculto">
+          </div>
+          <div class="estado-dados" id="estado-dados"></div>
+          <button class="botao botao-grande" type="button" id="botao-interpretar">Interpretar →</button>
+        </div>
+        <div class="faixa-dados">
+          <p class="selo-exemplo" id="selo-exemplo" hidden>Exemplo com dados fictícios</p>
+          <p class="faixa-contexto" id="faixa-contexto" hidden></p>
+        </div>
+        <div class="abas" role="group" aria-label="Forma de entrada" id="abas-dados"></div>
+        <div id="area-formulario"></div>
+        <div id="area-texto" hidden>
+          <p class="nota" style="margin-top:0">O mesmo dado em texto: uma linha por registro, colunas separadas por ";". Editar aqui atualiza a tabela.</p>
+          <textarea id="campo-texto" rows="14" spellcheck="false"></textarea>
+        </div>
+        <div id="area-parametros" hidden>
+          <div class="cartao">
+            <h2>Projetar sem dado medido</h2>
+            <p class="nota" style="margin-top:0">A plataforma simula a batelada com os parâmetros informados e projeta as decisões. Escolher uma espécie com valores de artigos preenche os campos.</p>
+            <div class="campos campos-3">
+              <label>μmax (h⁻¹) <input type="text" inputmode="decimal" id="par-mumax"></label>
+              <label>Ks (g/L) <input type="text" inputmode="decimal" id="par-Ks"></label>
+              <label>Yx/s (g/g) <input type="text" inputmode="decimal" id="par-Yxs"></label>
+              <label>KI (g/L, opcional) <input type="text" inputmode="decimal" id="par-KI" placeholder="só se houver inibição"></label>
+              <label>Biomassa inicial (g/L) <input type="text" inputmode="decimal" id="par-X0"></label>
+              <label>Substrato inicial (g/L) <input type="text" inputmode="decimal" id="par-S0"></label>
+              <label>Duração atual (h) <input type="text" inputmode="decimal" id="par-duracao"></label>
+            </div>
+            <p class="nota" id="par-fonte"></p>
+            <p style="margin-top:10px"><button class="botao" type="button" id="botao-parametros">Projetar decisões →</button></p>
+          </div>
+        </div>
+        <div class="so-freemium consentimento">
+          <label><input type="checkbox" checked> Contribuir com este dado, anonimizado, para melhorar o modelo.</label>
+        </div>
+      </section>
+
+      <!-- 4. Resultado -->
+      <section class="tela" data-tela="resultado">
+        <div class="resultado-topo">
+          <div>
+            <p class="so-impressao impressao-rotulo">Relatório de interpretação</p>
+            <h2 class="titulo-resultado" id="resultado-titulo"></h2>
+            <p class="subtitulo" id="resultado-sub"></p>
+            <p class="so-impressao impressao-meta" id="impressao-meta"></p>
+          </div>
+          <div class="grupo-botoes nao-imprimir">
+            <button class="botao nao-imprimir" type="button" id="registrar-projeto" hidden>Registrar no projeto</button>
+            <button class="botao botao-claro nao-imprimir" type="button" id="nova-analise">Nova análise</button>
+          </div>
+        </div>
+        <!-- capa do PDF: o mesmo resumo executivo da tela Relatório -->
+        <section class="cartao secao so-impressao capa-relatorio" id="capa-relatorio"></section>
+        <div class="metricas" id="metricas"></div>
+        <section class="cartao secao objetivos-resultado" id="objetivos-resultado" hidden></section>
+        <div class="abas nao-imprimir" role="group" aria-label="Partes do resultado" id="abas-resultado">
+          <button type="button" data-sub="resultado">Resultado</button>
+          <button type="button" data-sub="curadoria">Curadoria</button>
+          <button type="button" data-sub="interpretacao">Leitura do motor (sem IA)</button>
+          <button type="button" data-sub="ia" id="aba-ia" hidden>Diagnóstico da IA</button>
+          <button type="button" data-sub="fontes" id="aba-fontes">Fontes e juiz <span class="contador-aba" id="contador-fontes"></span></button>
+          <button type="button" data-sub="literatura" id="aba-literatura">Literatura</button>
+          <button type="button" data-sub="gabarito" id="aba-gabarito">Gabarito</button>
+        </div>
+        <section class="cartao secao sub-tela" data-sub="resultado" id="sec-ajuste">
+          <h2 id="titulo-ajuste">Ajuste</h2>
+          <div class="graficos" id="graficos"></div>
+          <div class="resumo-ajuste" id="resumo-ajuste"></div>
+          <div class="rolagem"><table class="tabela" id="tabela-parametros"></table></div>
+          <p class="nota so-freemium">Intervalos de confiança e comparação de modelos fazem parte do relatório completo (plano Empresa).</p>
+        </section>
+        <section class="cartao secao sub-tela" data-sub="curadoria" id="sec-curadoria">
+          <h2>Curadoria de entrada</h2>
+          <div id="corpo-curadoria"></div>
+        </section>
+        <section class="cartao secao sub-tela" data-sub="interpretacao" id="sec-interpretacao">
+          <h2>Leitura do motor (sem IA)</h2>
+          <div id="corpo-interpretacao"></div>
+        </section>
+        <section class="cartao secao sub-tela" data-sub="ia" id="sec-ia">
+          <h2>Diagnóstico da IA <span class="selo">IA em camadas</span></h2>
+          <p class="nota" style="margin-top:0">A IA não substitui a leitura do motor: ela lê o que o motor, o contexto e o juiz já sabem, aponta o que está bom, o que precisa melhorar e o que é crítico, e só depois outra etapa propõe. Tudo o que ela cita é conferido pelo app.</p>
+          <div id="corpo-ia"></div>
+        </section>
+        <section class="cartao secao sub-tela" data-sub="fontes" id="sec-fontes">
+          <h2>Fontes julgadas</h2>
+          <p class="nota" style="margin-top:0">Para cada interpretação, decisão e relação deste resultado, o juiz lê as fontes candidatas (biblioteca e busca no PubMed/Europe PMC) e diz se cada uma sustenta, sustenta em parte, não sustenta ou está fora do contexto deste experimento.</p>
+          <div id="corpo-fontes"></div>
+        </section>
+        <section class="cartao secao sub-tela" data-sub="literatura" id="sec-literatura">
+          <h2>Literatura</h2>
+          <div id="bloco-remoto" class="bloco-remoto" hidden>
+            <h3 class="sub">Comparação com a literatura</h3>
+            <div id="corpo-remoto"></div>
+          </div>
+          <div id="bloco-biblioteca" class="bloco-remoto" hidden>
+            <h3 class="sub">Base de referência consultada antes da análise</h3>
+            <div id="corpo-biblioteca"></div>
+          </div>
+          <p class="nota" id="literatura-vazia">A busca na biblioteca fica em Procedimento → Fundamentação. A comparação com a literatura por IA roda no cultivo em batelada quando o programa de casa está ligado.</p>
+        </section>
+        <section class="cartao secao sub-tela nao-imprimir" data-sub="gabarito" id="gabarito">
+          <h2>Conferência com o gabarito <span class="selo">só nas bateladas de exemplo</span></h2>
+          <p class="nota" style="margin:0 0 10px">As bateladas de exemplo são simuladas, então os parâmetros reais são conhecidos. Num dado de cliente esta conferência não existe.</p>
+          <div id="corpo-gabarito"></div>
+        </section>
+        <p class="acoes nao-imprimir"><button class="botao" type="button" id="ir-decisoes">Ver as decisões →</button></p>
+      </section>
+
+      <!-- 5. Decisões -->
+      <section class="tela" data-tela="decisoes">
+        <section class="cartao secao" id="sec-proposta-ia" hidden>
+          <h2>Proposta da IA <span class="selo">IA em camadas</span></h2>
+          <div id="corpo-proposta-ia"></div>
+        </section>
+        <section class="cartao secao" id="sec-decisoes">
+          <div id="corpo-decisoes"></div>
+        </section>
+        <section class="cartao secao" id="sec-hipoteses" hidden>
+          <div id="corpo-hipoteses"></div>
+        </section>
+        <section class="cartao secao" id="sec-fontes-decisoes">
+          <h2>Fontes das decisões</h2>
+          <p class="explica">O que o juiz disse sobre as fontes de cada decisão, neste contexto. As interpretações e as relações estão em <a href="#/resultado/fontes">Resultado → Fontes e juiz</a>.</p>
+          <div id="corpo-fontes-decisoes"></div>
+        </section>
+      </section>
+
+      <!-- 6. Relatório -->
+      <section class="tela" data-tela="relatorio">
+        <section class="cartao secao" id="sec-relatorio">
+          <div class="relatorio-cabeca">
+            <div>
+              <h2>Relatório</h2>
+              <p class="nota">Resultado, leitura do motor, decisões com fontes e rastreabilidade num PDF. Na janela de impressão, escolha "Salvar como PDF".</p>
+            </div>
+            <div class="acoes-relatorio">
+              <button class="botao" type="button" id="botao-pdf">Salvar em PDF</button>
+              <button class="botao botao-claro so-b2b" type="button" id="botao-json">Baixar JSON</button>
+            </div>
+          </div>
+          <p class="nota so-freemium">A exportação em JSON, para auditoria e integração, faz parte do plano Empresa.</p>
+          <div id="resumo-executivo"></div>
+        </section>
+        <section class="cartao secao" id="sec-rastreabilidade">
+          <h2>Rastreabilidade</h2>
+          <div class="so-b2b" id="corpo-trilha"></div>
+          <div class="so-freemium">
+            <p>Análise registrada como <code id="trilha-id-freemium"></code>.</p>
+            <p class="nota">A trilha de auditoria completa (hash do dado, método, versão do motor, responsável) faz parte do plano Empresa.</p>
+          </div>
+        </section>
+        <p class="so-impressao rodape-impressao">
+          Apoio à interpretação, sujeito a julgamento do especialista. Não é recomendação de dose nem laudo regulatório. Protótipo acadêmico — Empreendedorismo, Curso Técnico em Biotecnologia, IFRS.
+        </p>
+      </section>
+
+      <!-- Biblioteca: conceitos -->
+      <section class="tela nao-imprimir" data-tela="conceitos">
+        <div id="corpo-conceitos"></div>
+      </section>
+
+      <!-- Registro: projetos -->
+      <section class="tela nao-imprimir" data-tela="projetos">
+        <div id="corpo-projetos"></div>
+      </section>
+
+      <!-- Biblioteca: curadoria -->
+      <section class="tela nao-imprimir" data-tela="curadoria">
+        <div id="corpo-curadoria-biblioteca"></div>
+      </section>
+    </main>
+
+    <dialog class="modal" id="modal" aria-labelledby="modal-titulo">
+      <header class="modal-topo">
+        <div><p class="modal-sub"></p><h2 class="modal-titulo" id="modal-titulo"></h2></div>
+        <button type="button" class="modal-fechar" aria-label="Fechar">×</button>
+      </header>
+      <div class="modal-corpo"></div>
+    </dialog>
+  </div>
+
+  <script src="dados/bateladas-geradas.js"></script>
+  <script src="dados/bateladas.js"></script>
+  <script src="dados/reservas.js"></script>
+  <script src="dados/fichas.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/remoto.js"></script>
+  <script src="js/validacao.js"></script>
+  <script src="js/cinetica.js"></script>
+  <script src="js/interpretacao.js"></script>
+  <script src="js/decisao.js"></script>
+  <script src="js/procedimentos.js"></script>
+  <script src="js/procedimentos-2.js"></script>
+  <script src="dados/meios.js"></script>
+  <script src="js/meios.js"></script>
+  <script src="dados/organismos.js"></script>
+  <script src="dados/conceitos.js"></script>
+  <script src="dados/contexto.js"></script>
+  <script src="js/contexto.js"></script>
+  <script src="js/grafo.js"></script>
+  <script src="dados/entradas.js"></script>
+  <script src="js/entrada.js"></script>
+  <script src="js/ensaio.js"></script>
+  <script src="dados/decisoes.js"></script>
+  <script src="js/opcoes.js"></script>
+  <script src="dados/pops.js"></script>
+  <script src="js/pops.js"></script>
+  <script src="dados/finalidades.js"></script>
+  <script src="js/finalidades.js"></script>
+  <script src="js/nucleo.js"></script>
+  <script src="js/curadoria.js"></script>
+  <script src="dados/faixas.js"></script>
+  <script src="dados/relacoes.js"></script>
+  <script src="js/relacoes.js"></script>
+  <script src="js/afirmacoes.js"></script>
+  <script src="js/leitura.js"></script>
+  <script src="js/mapa-causal.js"></script>
+  <script src="dados/veredictos-salvos.js"></script>
+  <script src="js/juiz.js"></script>
+  <script src="dados/camadas-salvas.js"></script>
+  <script src="js/camadas.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/projetos.js"></script>
+  <script src="dados/demo-apresentacao.js"></script>
+  <script src="js/grafico.js"></script>
+  <script src="js/auditoria.js"></script>
+  <script src="js/relatorio.js"></script>
+  <script src="js/ui/roteador.js"></script>
+  <script src="js/ui/componentes.js"></script>
+  <script src="js/telas.js"></script>
+  <script src="js/telas-biblioteca.js"></script>
+  <script src="js/telas-meio.js"></script>
+  <script src="js/telas-contexto.js"></script>
+  <script src="js/telas-procedimento.js"></script>
+  <script src="js/telas-projetos.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

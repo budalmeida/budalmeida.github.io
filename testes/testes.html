@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <title>BioInsight — testes do motor</title>
+  <link rel="stylesheet" href="../css/estilo.css">
+  <style>
+    body { padding: 24px; }
+    table { border-collapse: collapse; width: 100%; background: #fff; font-size: 0.9rem; margin-top: 16px; }
+    th, td { border: 1px solid var(--linha); padding: 6px 10px; text-align: left; vertical-align: top; }
+    .passou { color: var(--verde); font-weight: 700; }
+    .falhou { color: var(--erro); font-weight: 700; }
+    td.det { font-family: var(--fonte-mono); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Testes do motor</h1>
+  <p id="placar"></p>
+  <table>
+    <thead><tr><th>Teste</th><th>Resultado</th><th>Detalhe</th></tr></thead>
+    <tbody id="corpo"></tbody>
+  </table>
+
+  <script src="../dados/bateladas-geradas.js"></script>
+  <script src="../dados/bateladas.js"></script>
+  <script src="../js/validacao.js"></script>
+  <script src="../js/cinetica.js"></script>
+  <script src="../js/interpretacao.js"></script>
+  <script src="../js/decisao.js"></script>
+  <script src="../dados/fichas.js"></script>
+  <script src="../js/procedimentos.js"></script>
+  <script src="../js/procedimentos-2.js"></script>
+  <script src="../dados/meios.js"></script>
+  <script src="../js/meios.js"></script>
+  <script src="../dados/organismos.js"></script>
+  <script src="../dados/conceitos.js"></script>
+  <script src="../dados/contexto.js"></script>
+  <script src="../js/contexto.js"></script>
+  <script src="../js/grafo.js"></script>
+  <script src="../dados/entradas.js"></script>
+  <script src="../js/entrada.js"></script>
+  <script src="../js/ensaio.js"></script>
+  <script src="../dados/decisoes.js"></script>
+  <script src="../js/opcoes.js"></script>
+  <script src="../dados/pops.js"></script>
+  <script src="../js/pops.js"></script>
+  <script src="../dados/finalidades.js"></script>
+  <script src="../js/finalidades.js"></script>
+  <script src="../js/nucleo.js"></script>
+  <script src="../js/curadoria.js"></script>
+  <script src="../dados/faixas.js"></script>
+  <script src="../dados/relacoes.js"></script>
+  <script src="../js/relacoes.js"></script>
+  <script src="../js/afirmacoes.js"></script>
+  <script src="../js/leitura.js"></script>
+  <script src="../js/mapa-causal.js"></script>
+  <script src="../dados/veredictos-salvos.js"></script>
+  <script src="../js/juiz.js"></script>
+  <script src="../dados/camadas-salvas.js"></script>
+  <script src="../js/camadas.js"></script>
+  <script src="../js/ui/roteador.js"></script>
+  <script src="instantaneos.js"></script>
+  <script src="nucleo.js"></script>
+  <script src="nucleo-2.js"></script>
+  <script src="juiz.js"></script>
+  <script src="contexto.js"></script>
+  <script src="pops.js"></script>
+  <script src="curadoria.js"></script>
+  <script>
+    var resultados = [];
+    function teste(nome, fn) {
+      var r;
+      try { r = fn(); } catch (e) { r = { ok: false, detalhe: "exceção: " + e.message }; }
+      resultados.push({ nome: nome, ok: !!r.ok, detalhe: r.detalhe || "" });
+    }
+    function batelada(id) {
+      return BioInsight.BATELADAS.filter(function (b) { return b.id === id; })[0];
+    }
+    function erroPct(obtido, real) { return 100 * (obtido - real) / real; }
+    function fmt(x) { return (x >= 0 ? "+" : "") + x.toFixed(1) + "%"; }
+
+    /* Recupera o gabarito dentro da tolerância (em %) e o IC de 95% contém o valor real? */
+    function recupera(id, tol) {
+      var b = batelada(id), v = BioInsight.validar(BioInsight.lerCsv(b.csv));
+      if (!v.ok) return { ok: false, detalhe: "curadoria recusou: " + v.erros[0].codigo };
+      var a = BioInsight.cinetica.analisarBatelada(v.serie), g = b.gabarito, P = a.monod.parametros;
+      var e = { mumax: erroPct(P.mumax.valor, g.mumax), Ks: erroPct(P.Ks.valor, g.Ks), Yxs: erroPct(P.Yxs.valor, g.Yxs) };
+      var dentroIc = ["mumax", "Ks", "Yxs"].filter(function (n) {
+        return P[n].ic95 && g[n] >= P[n].ic95[0] && g[n] <= P[n].ic95[1];
+      });
+      // tol.Ks === null: Ks não é identificável neste dado. Em vez de erro pequeno,
+      // exige-se que o motor saiba disso: IC largo e contendo o valor real.
+      var ksOk = tol.Ks === null ? (dentroIc.indexOf("Ks") >= 0 && P.Ks.amplitude > 3) : Math.abs(e.Ks) <= tol.Ks;
+      var ok = Math.abs(e.mumax) <= tol.mumax && ksOk && Math.abs(e.Yxs) <= tol.Yxs && dentroIc.length === 3 && !a.inibicao;
+      return {
+        ok: ok,
+        detalhe: "erro mumax " + fmt(e.mumax) + ", Ks " + fmt(e.Ks) + ", Yxs " + fmt(e.Yxs) +
+          " | R² X " + a.monod.r2X.toFixed(4) + ", S " + a.monod.r2S.toFixed(4) +
+          " | gabarito dentro do IC95: " + (dentroIc.join(", ") || "nenhum") +
+          " | amplitude IC Ks ×" + P.Ks.amplitude.toFixed(1) +
+          " | ΔAIC " + a.deltaAic.toFixed(1) + " | inibição: " + a.inibicao
+      };
+    }
+
+    teste("CSV com ';' e vírgula decimal (Excel em português)", function () {
+      var d = BioInsight.lerCsv("tempo_h;biomassa_g_L;substrato_g_L\n0;0,1;40,5\n1,5;0,15;39,9\n");
+      var x = BioInsight.numero(d.linhas[1][0], d.separador), y = BioInsight.numero(d.linhas[0][2], d.separador);
+      return { ok: d.separador === ";" && x === 1.5 && y === 40.5, detalhe: "lido: " + x + " e " + y };
+    });
+
+    teste("Curadoria recusa CSV sem coluna obrigatória", function () {
+      var v = BioInsight.validar(BioInsight.lerCsv("tempo,od\n0,0.1\n1,0.2\n"));
+      return { ok: !v.ok && v.erros[0].codigo === "COLUNA_AUSENTE", detalhe: v.erros[0].mensagem };
+    });
+
+    teste("Curadoria recusa tempo fora de ordem", function () {
+      var csv = "tempo_h,biomassa_g_L,substrato_g_L\n0,0.1,10\n2,0.2,9\n1,0.3,8\n3,0.4,7\n4,0.5,6\n5,0.6,5\n";
+      var v = BioInsight.validar(BioInsight.lerCsv(csv));
+      return { ok: !v.ok && v.erros[0].codigo === "TEMPO_FORA_DE_ORDEM", detalhe: v.erros.map(function (e) { return e.codigo; }).join(", ") };
+    });
+
+    teste("Curadoria recusa a batelada com erro de unidade (mg/L sob g/L)", function () {
+      var v = BioInsight.validar(BioInsight.lerCsv(batelada("bradyrhizobium-unidade").csv));
+      var achou = v.erros.filter(function (e) { return e.codigo === "UNIDADE_SUBSTRATO"; })[0];
+      return { ok: !v.ok && !!achou, detalhe: achou ? achou.mensagem : "sem erro de unidade" };
+    });
+
+    teste("Curadoria aceita as três bateladas válidas", function () {
+      var ids = ["bacillus-limpa", "trichoderma-ruido", "bacillus-inibicao"];
+      var recusadas = ids.filter(function (id) { return !BioInsight.validar(BioInsight.lerCsv(batelada(id).csv)).ok; });
+      return { ok: recusadas.length === 0, detalhe: recusadas.length ? "recusadas: " + recusadas.join(", ") : "todas aceitas" };
+    });
+
+    teste("Simulação sem ruído é recuperada exatamente", function () {
+      var p = { mumax: 0.4, Ks: 2, Yxs: 0.5, X0: 0.2, S0: 20 }, t = [];
+      for (var i = 0; i <= 24; i++) t.push(i * 0.75);
+      var sim = BioInsight.cinetica.simular(p, t);
+      var a = BioInsight.cinetica.ajustarBatelada({ t: t, X: sim.X, S: sim.S }, "monod").p;
+      var pior = Math.max(Math.abs(erroPct(a.mumax, p.mumax)), Math.abs(erroPct(a.Ks, p.Ks)), Math.abs(erroPct(a.Yxs, p.Yxs)));
+      return { ok: pior < 1, detalhe: "maior erro: " + pior.toFixed(3) + "%" };
+    });
+
+    teste("Bacillus limpa: recupera o gabarito", function () {
+      return recupera("bacillus-limpa", { mumax: 10, Ks: 30, Yxs: 5 });
+    });
+
+    teste("Trichoderma com ruído: recupera mumax e Yxs e declara Ks incerto", function () {
+      return recupera("trichoderma-ruido", { mumax: 25, Ks: null, Yxs: 10 });
+    });
+
+    teste("Bacillus a 160 g/L: detecta inibição por substrato", function () {
+      var b = batelada("bacillus-inibicao"), v = BioInsight.validar(BioInsight.lerCsv(b.csv));
+      var a = BioInsight.cinetica.analisarBatelada(v.serie);
+      return {
+        ok: a.inibicao,
+        detalhe: "ΔAIC " + a.deltaAic.toFixed(1) + " | R² Monod X " + a.monod.r2X.toFixed(4) + " vs Haldane " + a.haldane.r2X.toFixed(4) +
+          " | Haldane: mumax " + a.haldane.p.mumax.toFixed(3) + ", Ks " + a.haldane.p.Ks.toFixed(2) + ", KI " + a.haldane.p.KI.toFixed(1) +
+          " (gabarito 0.325, 10.53, 105)"
+      };
+    });
+
+    teste("Michaelis-Menten: recupera Vmax e Km", function () {
+      var S = [0.5, 1, 2, 4, 8, 16, 32], v = S.map(function (s) { return 12 * s / (3 + s); });
+      var a = BioInsight.cinetica.ajustarMichaelisMenten(S, v);
+      return { ok: Math.abs(a.Vmax.valor - 12) < 0.01 && Math.abs(a.Km.valor - 3) < 0.01, detalhe: "Vmax " + a.Vmax.valor.toFixed(3) + ", Km " + a.Km.valor.toFixed(3) };
+    });
+
+    /* Decisão: a hora de colheita recomendada deve coincidir com a que os
+       parâmetros reais (gabarito) dariam, e o ganho real deve cair na faixa prevista. */
+    function decisaoDe(id) {
+      var b = batelada(id), v = BioInsight.validar(BioInsight.lerCsv(b.csv));
+      var a = BioInsight.cinetica.analisarBatelada(v.serie), it = BioInsight.interpretar(v, a, b);
+      return { b: b, v: v, d: BioInsight.decidir(v, a, it, {}) };
+    }
+    function otimoReal(g, duracao, tm) {
+      var p = { mumax: g.mumax, Ks: g.Ks, Yxs: g.Yxs, X0: g.X0, S0: g.S0 };
+      if (g.KI) p.KI = g.KI;
+      var c = BioInsight.cinetica.curva(p, 0, duracao, 2000), melhor = null;
+      for (var i = 1; i < c.t.length; i++) {
+        var pv = (c.X[i] - p.X0) / (c.t[i] + tm);
+        if (!melhor || pv > melhor.pv) melhor = { t: c.t[i], pv: pv };
+      }
+      var base = (c.X[c.X.length - 1] - p.X0) / (duracao + tm);
+      return { t: melhor.t, ganho: 100 * (melhor.pv - base) / base };
+    }
+    ["bacillus-limpa", "trichoderma-ruido", "bacillus-inibicao"].forEach(function (id) {
+      teste("Decisão em " + id + ": colheita e ganho batem com o gabarito", function () {
+        var r = decisaoDe(id), c = r.d.cenarios[0], real = otimoReal(r.b.gabarito, r.d.atual.duracao, 4);
+        var folga = Math.max(1, 0.06 * real.t);
+        var ok = !r.d.recusa && r.d.imediata === "colheita" && Math.abs(c.tColheita - real.t) <= folga &&
+          c.faixaGanho && real.ganho >= c.faixaGanho[0] - 3 && real.ganho <= c.faixaGanho[1] + 3;
+        return { ok: ok, detalhe: "colheita " + c.tColheita.toFixed(1) + " h (real " + real.t.toFixed(1) + " h) | ganho " + c.ganhoPct.toFixed(1) +
+          "% [" + (c.faixaGanho ? c.faixaGanho[0].toFixed(1) + "; " + c.faixaGanho[1].toFixed(1) : "sem faixa") + "] (real " + real.ganho.toFixed(1) + "%)" };
+      });
+    });
+
+    teste("Decisão: todo protocolo do operador tem critério e as duas saídas", function () {
+      var d = decisaoDe("bacillus-inibicao").d;
+      var completos = d.operador.filter(function (p) { return p.verificar && p.criterio && p.sePassa && p.seNaoPassa; });
+      return { ok: d.operador.length >= 5 && completos.length === d.operador.length, detalhe: completos.length + " de " + d.operador.length + " protocolos completos" };
+    });
+
+    // testes do núcleo (procedimentos, opções de decisão, adaptador, roteador): os mesmos do Node
+    (BioInsight.testesNucleo || []).forEach(function (t) {
+      teste(t.grupo + " · " + t.nome, function () { var extra = t.fn(); return { ok: true, detalhe: extra || "" }; });
+    });
+
+    var corpo = document.getElementById("corpo");
+    resultados.forEach(function (r) {
+      var tr = document.createElement("tr");
+      [r.nome, r.ok ? "passou" : "FALHOU", r.detalhe].forEach(function (texto, i) {
+        var td = document.createElement("td");
+        td.textContent = texto;
+        if (i === 1) td.className = r.ok ? "passou" : "falhou";
+        if (i === 2) td.className = "det";
+        tr.appendChild(td);
+      });
+      corpo.appendChild(tr);
+    });
+    var passaram = resultados.filter(function (r) { return r.ok; }).length;
+    document.getElementById("placar").textContent = passaram + " de " + resultados.length + " testes passaram.";
+    window.RESULTADO_TESTES = resultados;
+  </script>
+</body>
+</html>

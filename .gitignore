@@ -1,0 +1,7 @@
+# cópia pública: nenhum segredo entra
+.env
+.env.*
+!.env.exemplo
+*.key
+*.pem
+node_modules/

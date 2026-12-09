@@ -1,0 +1,13 @@
+{
+  "name": "bioinsight-programa-casa",
+  "version": "0.6.1",
+  "private": true,
+  "description": "Processa as filas do BioInsight: referências (Europe PMC), interpretação por IA e o juiz de fontes profundo (raciocínio alto, sem limite de tempo).",
+  "type": "module",
+  "engines": { "node": ">=22.12" },
+  "scripts": {
+    "start": "node index.js",
+    "pre-julgar": "node pre-julgar.js",
+    "teste": "node teste.js"
+  }
+}
