@@ -277,6 +277,23 @@ window.BioInsight = window.BioInsight || {};
     afirmar(F.disponiveis("Saccharomyces cerevisiae", "etanol").join() === "etanol.combustivel,etanol.linhagem", "etanol");
     afirmar(F.disponiveis("Escherichia coli", "etanol").length === 0, "E. coli não tem finalidade de etanol");
   });
+  teste("Finalidade", "projeto: o Material é uma lista do catálogo que serve à finalidade, e cada material da lista oferece a mesma finalidade de volta", function () {
+    var F = B.finalidades, erros = [];
+    Object.keys(B.FINALIDADES).forEach(function (fid) {
+      var lista = F.materiaisDe(fid), a = B.FINALIDADES[fid].aplica || {};
+      if (!lista.length) erros.push(fid + ": nenhum material");
+      lista.forEach(function (o) {
+        var procs = (a.procs || o.procedimentos).filter(function (p) { return o.procedimentos.indexOf(p) >= 0; });
+        if (!procs.some(function (p) { return F.disponiveis(o.nome, p).indexOf(fid) >= 0; })) erros.push(fid + ": " + o.nome + " não a oferece de volta");
+      });
+    });
+    afirmar(!erros.length, erros.join("; "));
+    var nomes = function (fid) { return F.materiaisDe(fid).map(function (o) { return o.nome; }); };
+    afirmar(nomes("planta.mudas-venda").indexOf("Musa spp. (bananeira) — ápice caulinar") >= 0, "bananeira em mudas para venda");
+    afirmar(!nomes("planta.mudas-venda").some(function (n) { return /coli|cerevisiae/i.test(n); }), "micro fora das finalidades de planta");
+    afirmar(nomes("etanol.combustivel").every(function (n) { return /saccharomyces/i.test(n); }) && nomes("etanol.combustivel").length > 0, nomes("etanol.combustivel").join());
+    afirmar(F.materiaisDe("nao-existe").length === 0, "finalidade desconhecida");
+  });
   teste("Finalidade", "objetivos no exemplo de micropropagação; ordem do passo; último resultado vale", function () {
     var F = B.finalidades, m = exemplo("micropropagacao").resultado.metricas;
     var a = F.avaliarObjetivos("planta.mudas-venda", "micropropagacao", m, {});

@@ -34,6 +34,21 @@ var BioInsight = window.BioInsight || {};
   };
 
   var obter = function (fid) { return F()[fid] || null; };
+
+  /* O inverso de disponiveis: os materiais do catálogo que servem a uma finalidade. É a lista do
+     campo Material ao criar um projeto, para o material nunca ser texto livre. */
+  var materiaisDe = function (fid) {
+    var f = obter(fid);
+    if (!f) return [];
+    var a = f.aplica || {};
+    return (BioInsight.ORGANISMOS || []).filter(function (o) {
+      if (a.procs && !a.procs.some(function (p) { return (o.procedimentos || []).indexOf(p) >= 0; })) return false;
+      if (a.reinos && a.reinos.indexOf(o.reino) < 0) return false;
+      if (a.niveis && a.niveis.indexOf(o.nivel) < 0) return false;
+      if (a.organismos && !new RegExp(a.organismos, "i").test(o.nome)) return false;
+      return true;
+    });
+  };
   var objetivos = function (fid, ativos) {
     var f = obter(fid);
     if (!f) return [];
@@ -118,7 +133,7 @@ var BioInsight = window.BioInsight || {};
     return g === "fungo" || g === "levedura" ? "fungo" : "bacteria";
   };
 
-  BioInsight.finalidades = { disponiveis: disponiveis, obter: obter, objetivos: objetivos, avaliarObjetivos: avaliarObjetivos, progresso: progresso,
+  BioInsight.finalidades = { disponiveis: disponiveis, materiaisDe: materiaisDe, obter: obter, objetivos: objetivos, avaliarObjetivos: avaliarObjetivos, progresso: progresso,
     objetivoDoPasso: objetivoDoPasso, conceitosPendentes: conceitosPendentes, grupoDe: grupoDe, processoDe: processoDe, ORDENS: ORDENS };
 })();
 
