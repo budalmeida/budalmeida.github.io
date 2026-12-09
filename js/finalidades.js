@@ -35,20 +35,28 @@ var BioInsight = window.BioInsight || {};
 
   var obter = function (fid) { return F()[fid] || null; };
 
-  /* O inverso de disponiveis: os materiais do catálogo que servem a uma finalidade. É a lista do
-     campo Material ao criar um projeto, para o material nunca ser texto livre. */
-  var materiaisDe = function (fid) {
-    var f = obter(fid);
-    if (!f) return [];
-    var a = f.aplica || {};
-    return (BioInsight.ORGANISMOS || []).filter(function (o) {
-      if (a.procs && !a.procs.some(function (p) { return (o.procedimentos || []).indexOf(p) >= 0; })) return false;
-      if (a.reinos && a.reinos.indexOf(o.reino) < 0) return false;
-      if (a.niveis && a.niveis.indexOf(o.nivel) < 0) return false;
-      if (a.organismos && !new RegExp(a.organismos, "i").test(o.nome)) return false;
-      return true;
-    });
+  /* Projeto (material primeiro, como no app): as finalidades de um material do catálogo em
+     qualquer dos procedimentos em que ele entra, pela mesma regra de disponiveis. Sem material
+     (ou fora do catálogo): todas. */
+  var paraMaterial = function (nomeOrganismo) {
+    var o = organismoDe(nomeOrganismo);
+    if (!o) return Object.keys(F());
+    var ids = {};
+    (o.procedimentos || []).forEach(function (p) { disponiveis(o.nome, p).forEach(function (fid) { ids[fid] = true; }); });
+    return Object.keys(F()).filter(function (fid) { return ids[fid]; });
   };
+  /* Materiais do catálogo que têm alguma finalidade (os únicos que fazem sentido num projeto). */
+  var materiaisComFinalidade = function () {
+    return (BioInsight.ORGANISMOS || []).filter(function (o) { return paraMaterial(o.nome).length > 0; });
+  };
+  /* Área da finalidade, para agrupar a lista: o procedimento, se for um só; senão a família. */
+  var areaDe = function (fid) {
+    var f = obter(fid), procs = ((f && f.aplica) || {}).procs || [], P = BioInsight.PROCEDIMENTOS || {};
+    if (procs.length === 1 && P[procs[0]]) return P[procs[0]].nome;
+    var fam = procs.map(function (p) { return P[p] && P[p].familia; }).filter(Boolean)[0];
+    return fam || "Outras";
+  };
+
   var objetivos = function (fid, ativos) {
     var f = obter(fid);
     if (!f) return [];
@@ -133,7 +141,7 @@ var BioInsight = window.BioInsight || {};
     return g === "fungo" || g === "levedura" ? "fungo" : "bacteria";
   };
 
-  BioInsight.finalidades = { disponiveis: disponiveis, materiaisDe: materiaisDe, obter: obter, objetivos: objetivos, avaliarObjetivos: avaliarObjetivos, progresso: progresso,
+  BioInsight.finalidades = { disponiveis: disponiveis, paraMaterial: paraMaterial, materiaisComFinalidade: materiaisComFinalidade, areaDe: areaDe, obter: obter, objetivos: objetivos, avaliarObjetivos: avaliarObjetivos, progresso: progresso,
     objetivoDoPasso: objetivoDoPasso, conceitosPendentes: conceitosPendentes, grupoDe: grupoDe, processoDe: processoDe, ORDENS: ORDENS };
 })();
 

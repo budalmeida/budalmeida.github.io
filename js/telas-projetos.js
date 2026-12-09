@@ -78,27 +78,36 @@ var BioInsight = window.BioInsight || {};
     }
 
     var ativo = S.projetoAtivo;
-    var fid0 = BioInsight.FINALIDADES[S.finalidade] ? S.finalidade : Object.keys(BioInsight.FINALIDADES)[0];
-    var opcoesFin = Object.keys(BioInsight.FINALIDADES).map(function (id) {
-      var x = F.obter(id); return "<option value='" + id + "'" + (id === fid0 ? " selected" : "") + ">" + esc(x.rotulo) + "</option>";
-    }).join("");
-    // Material: só os do catálogo que servem à finalidade, por reino (nunca texto livre, que pediria IA para interpretar)
-    var opcoesMaterial = function (fid, atual) {
-      var lista = F.materiaisDe(fid), R = BioInsight.REINOS || {};
+    // Material primeiro, como no app: só os do catálogo que têm finalidade, por reino (nunca texto livre,
+    // que pediria IA para interpretar). A finalidade vem depois, só as que servem ao material, por área.
+    var materiais = F.materiaisComFinalidade();
+    var mat0 = materiais.some(function (o) { return o.nome === S.organismo; }) ? S.organismo : "";
+    var opcoesMaterial = function (atual) {
+      var R = BioInsight.REINOS || {};
       return "<option value=''>Ainda não definido</option>" + Object.keys(R).map(function (r) {
-        var os = lista.filter(function (o) { return o.reino === r; });
+        var os = materiais.filter(function (o) { return o.reino === r; });
         return os.length ? "<optgroup label='" + esc(R[r]) + "'>" + os.map(function (o) {
           return "<option value='" + esc(o.nome) + "'" + (o.nome === atual ? " selected" : "") + ">" + esc(o.nome) + "</option>";
         }).join("") + "</optgroup>" : "";
+      }).join("");
+    };
+    var opcoesFinalidade = function (material, atual) {
+      var ids = F.paraMaterial(material), areas = [];
+      ids.forEach(function (id) { var a = F.areaDe(id); if (areas.indexOf(a) < 0) areas.push(a); });
+      var escolhida = ids.indexOf(atual) >= 0 ? atual : ids[0];
+      return areas.map(function (a) {
+        return "<optgroup label='" + esc(a) + "'>" + ids.filter(function (id) { return F.areaDe(id) === a; }).map(function (id) {
+          return "<option value='" + id + "'" + (id === escolhida ? " selected" : "") + ">" + esc(F.obter(id).rotulo) + "</option>";
+        }).join("") + "</optgroup>";
       }).join("");
     };
     caixa.innerHTML = "<div class='projetos-topo'><span class='nota-inline'>Conta: " + esc(s.usuario.email || "") + "</span> <button type='button' class='link-botao' data-sair>Sair</button></div>" +
       "<div class='meio-grade'><div><div class='cartao'><h2>Seus projetos</h2><div id='lista-projetos'><p class='aguardando'><span class='girando' aria-hidden='true'></span>Carregando…</p></div></div>" +
       "<details class='cartao acordeao-simples'" + (ativo ? "" : " open") + "><summary>Novo projeto</summary><div class='campos campos-3' style='margin-top:10px'>" +
       "<label class='campo-largo'>Nome<input type='text' id='projeto-nome' maxlength='120' placeholder='ex.: Mudas de bananeira Prata, lote 2027'></label>" +
-      "<label class='campo-largo'>Finalidade<select id='projeto-finalidade'>" + opcoesFin + "</select></label>" +
-      "<label class='campo-largo'>Material<select id='projeto-material'>" + opcoesMaterial(fid0, S.organismo) + "</select>" +
-      "<small class='ajuda'>Espécie ou cepa, e o explante, do catálogo do app: só os que servem à finalidade escolhida.</small></label></div>" +
+      "<label class='campo-largo'>Material<select id='projeto-material'>" + opcoesMaterial(mat0) + "</select>" +
+      "<small class='ajuda'>Espécie ou cepa, com o explante, do catálogo do app. A lista de finalidades se ajusta ao material.</small></label>" +
+      "<label class='campo-largo'>Finalidade<select id='projeto-finalidade'>" + opcoesFinalidade(mat0, S.finalidade) + "</select></label></div>" +
       "<p><button type='button' class='botao' data-criar>Criar projeto</button></p></details></div>" +
       "<div class='cartao' id='progresso-projeto'>" + (ativo ? "<p class='aguardando'><span class='girando' aria-hidden='true'></span>Carregando o progresso…</p>" : "<p class='vazio'>Escolha ou crie um projeto: o progresso dos objetivos aparece aqui.</p>") + "</div></div>" +
       "<p class='msg-projetos nota'></p>";
@@ -134,11 +143,11 @@ var BioInsight = window.BioInsight || {};
         "<p><button type='button' class='botao' data-demo>Abrir o projeto de demonstração (sem banco)</button></p>";
     });
 
-    // trocou a finalidade: a lista de materiais muda junto (fica o escolhido, se ainda servir)
+    // trocou o material: a lista de finalidades muda junto (fica a escolhida, se ainda servir)
     caixa.onchange = function (ev) {
-      if (ev.target.id !== "projeto-finalidade") return;
-      var m = caixa.querySelector("#projeto-material");
-      if (m) m.innerHTML = opcoesMaterial(ev.target.value, m.value || S.organismo);
+      if (ev.target.id !== "projeto-material") return;
+      var fin = caixa.querySelector("#projeto-finalidade");
+      if (fin) fin.innerHTML = opcoesFinalidade(ev.target.value, fin.value);
     };
     caixa.onclick = function (ev) {
       if (ev.target.closest("[data-demo]")) { desenharDemo(caixa, S, ganchos, "O banco não respondeu: mostrando o projeto de demonstração, guardado no app."); return; }
